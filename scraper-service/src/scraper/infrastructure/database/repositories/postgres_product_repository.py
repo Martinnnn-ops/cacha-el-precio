@@ -80,6 +80,10 @@ class RepositorioPostgres:
     def __init__(self, conexion: Any) -> None:
         self._con = conexion
 
+    def cerrar(self) -> None:
+        """Cierra la conexion. La API abre una por barrido (ver api/app.py)."""
+        self._con.close()
+
     def crear_esquema(self) -> None:
         """Aplica schema.sql. Es idempotente (todo va con IF NOT EXISTS)."""
         with self._con.cursor() as cur:

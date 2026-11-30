@@ -416,8 +416,10 @@ fi
 #
 #    COMO. Le pide al scraper (puerto 8000, solo en 127.0.0.1) un barrido por
 #    tienda. La API responde 202 al tiro y barre en segundo plano; los barridos
-#    se ejecutan de a uno (el scraper los serializa con un lock), asi que
-#    pedir las tres tiendas seguidas no las pisa entre si.
+#    corren EN PARALELO entre tiendas (30-11: un candado y una conexion a la
+#    base por tienda), asi que el ciclo tarda lo de la tienda mas lenta. Cada
+#    tienda sigue recibiendo un pedido por segundo; dos barridos de la misma
+#    tienda van en fila.
 #
 #    Cada 3 h y no menos: una tienda no cambia precios cada hora, y barrer mas
 #    seguido solo carga sus servidores. Igual que el respaldo, va con
