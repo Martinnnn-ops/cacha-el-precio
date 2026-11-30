@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sys
 from pathlib import Path
 
@@ -226,7 +227,8 @@ def sitemap_de(cfg: Settings, tienda: str) -> str | None:
 def descubrir_urls(cfg: Settings, tienda: str, limite: int, http: HttpClient) -> list[str]:
     """Obtiene las paginas que debe procesar una tienda."""
     if tienda == "falabella":
-        return cfg.falabella_listing_urls[:limite]
+        # Primero las busquedas de los modelos ancla, despues las categorias.
+        return (cfg.falabella_busquedas_ancla + cfg.falabella_listing_urls)[:limite]
 
     url = sitemap_de(cfg, tienda)
     if not url:
@@ -239,7 +241,29 @@ def descubrir_urls(cfg: Settings, tienda: str, limite: int, http: HttpClient) ->
     fichas = _solo_fichas(tienda, crudas)
     if tienda in _FILTRAR_SLUG_VESTIMENTA:
         fichas = [url_ficha for url_ficha in fichas if texto_parece_vestimenta(url_ficha)]
-    return fichas[:limite]
+    return primero_las_anclas(fichas, cfg.anclas)[:limite]
+
+
+def primero_las_anclas(urls: list[str], anclas: list[tuple[str, str]]) -> list[str]:
+    """
+    Reordena las fichas: primero las de un modelo ancla, despues el resto.
+
+    No descarta nada, solo cambia el orden, asi el cupo del barrido se gasta
+    primero en lo que se puede comparar entre tiendas. El orden de cada grupo
+    se mantiene: el mismo sitemap da las mismas fichas en cada barrido, que es
+    lo que le da puntos seguidos al historial.
+    """
+    patrones = [_patron_ancla(modelo) for _, modelo in anclas]
+    ancla = [u for u in urls if any(p.search(u.lower()) for p in patrones)]
+    vistas = set(ancla)
+    return ancla + [u for u in urls if u not in vistas]
+
+
+def _patron_ancla(modelo: str) -> re.Pattern[str]:
+    # "air force 1" -> calza con "air-force-1" en la URL, como palabra entera:
+    # "515" no debe calzar dentro de un SKU como "2000515990".
+    tramo = "-".join(re.escape(t) for t in modelo.split())
+    return re.compile(rf"(?:^|[/_-]){tramo}(?:$|[/_.-])")
 
 
 # Registro unico de tiendas: lo usan tanto el filtro de URLs como el

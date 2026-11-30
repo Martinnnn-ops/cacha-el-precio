@@ -160,6 +160,42 @@ class Settings(BaseSettings):
     # otro de categorias; se apunta directo al de productos.
     marathon_sitemap: str = "https://www.marathon.cl/sitemap-Product-SiteMap-ImageMarathonChile.xml"
 
+    # --- barrido enfocado (30-11-2026) ---
+    # Modelos que se venden en varias tiendas. Cada barrido los busca PRIMERO
+    # en todas, y recien despues sigue con el catalogo general. Sin esto cada
+    # tienda entregaba una muestra al azar de miles de productos y las
+    # muestras casi no coincidian: de 749 productos, 1 estaba en dos tiendas.
+    # Se cambia sin redesplegar con MODELOS_ANCLA (separados por coma).
+    modelos_ancla: str = (
+        "adidas grand court,adidas vl court,adidas runfalcon,adidas duramo,"
+        "adidas superstar,adidas samba,adidas campus,"
+        "nike court vision,nike air max,nike air force 1,nike revolution,nike dunk low,"
+        "puma carina,puma smash,puma rebound,puma suede,"
+        "new balance 515,new balance 574,new balance 530"
+    )
+
+    @property
+    def anclas(self) -> list[tuple[str, str]]:
+        """(marca, modelo) de cada ancla: "new balance 515" -> ("new balance", "515")."""
+        marcas = ("new balance", "adidas", "nike", "puma", "asics", "reebok", "skechers")
+        pares: list[tuple[str, str]] = []
+        for crudo in self.modelos_ancla.split(","):
+            texto = " ".join(crudo.lower().split())
+            if not texto:
+                continue
+            marca = next((m for m in marcas if texto.startswith(m + " ")), "")
+            pares.append((marca, texto[len(marca) :].strip() if marca else texto))
+        return pares
+
+    @property
+    def falabella_busquedas_ancla(self) -> list[str]:
+        """Una busqueda de Falabella por modelo ancla (su robots.txt la permite)."""
+        return [
+            "https://www.falabella.com/falabella-cl/search?Ntt="
+            + "+".join(f"{marca} {modelo}".split())
+            for marca, modelo in self.anclas
+        ]
+
     @property
     def falabella_listing_urls(self) -> list[str]:
         """Paginas de listado a barrer, sin duplicar la primera pagina."""

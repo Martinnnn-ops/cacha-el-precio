@@ -69,11 +69,19 @@ def test_tienda_sin_sitemap_no_revienta(sin_base):
 
 
 def test_falabella_descubre_listados_en_lugar_de_fichas(sin_base, capsys):
+    assert main(["descubrir", "falabella", "--limite", "100"]) == 0
+    urls = capsys.readouterr().out.splitlines()
+    categorias = [u for u in urls if "/category/" in u]
+    assert categorias and categorias[1].endswith("?page=2")
+
+
+def test_falabella_busca_primero_los_modelos_ancla(sin_base, capsys):
     assert main(["descubrir", "falabella", "--limite", "2"]) == 0
     urls = capsys.readouterr().out.splitlines()
-    assert len(urls) == 2
-    assert all("/category/" in url for url in urls)
-    assert urls[1].endswith("?page=2")
+    assert urls == [
+        "https://www.falabella.com/falabella-cl/search?Ntt=adidas+grand+court",
+        "https://www.falabella.com/falabella-cl/search?Ntt=adidas+vl+court",
+    ]
 
 
 def test_ripley_filtra_el_sitemap_antes_de_descargar_fichas(monkeypatch):
@@ -94,3 +102,38 @@ def test_ripley_filtra_el_sitemap_antes_de_descargar_fichas(monkeypatch):
     urls = cli.descubrir_urls(get_settings(), "ripley", 10, http=None)
 
     assert urls == [mezcla[1], mezcla[3]]
+
+
+def test_las_fichas_de_un_modelo_ancla_van_primero_sin_perder_ninguna():
+    from scraper.main import primero_las_anclas
+
+    urls = [
+        "https://paris.cl/polera-basica-hombre-123.html",
+        "https://paris.cl/zapatilla-puma-carina-mujer-456.html",
+        "https://paris.cl/poleron-canguro-789.html",
+        "https://paris.cl/zapatillas-urbanas-new-balance-515-negra-111.html",
+    ]
+    anclas = [("puma", "carina"), ("new balance", "515")]
+
+    assert primero_las_anclas(urls, anclas) == [urls[1], urls[3], urls[0], urls[2]]
+
+
+def test_un_modelo_numerico_no_calza_dentro_de_un_sku():
+    """ "515" es New Balance 515, no el pedazo de un SKU como 2000515990."""
+    from scraper.main import primero_las_anclas
+
+    urls = ["https://simple.ripley.cl/polera-negra-2000515990p"]
+    assert primero_las_anclas(urls, [("new balance", "515")]) == urls
+
+
+def test_las_anclas_separan_marca_y_modelo(monkeypatch):
+    monkeypatch.setenv("MODELOS_ANCLA", "New Balance 515, nike  air force 1,samba")
+    get_settings.cache_clear()
+    try:
+        assert get_settings().anclas == [
+            ("new balance", "515"),
+            ("nike", "air force 1"),
+            ("", "samba"),
+        ]
+    finally:
+        get_settings.cache_clear()
