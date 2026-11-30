@@ -3,13 +3,13 @@
 > **Qué es.** Qué hace Cacha el Precio y para quién, qué entra y qué no, de dónde salen los datos,
 > cómo se mide el descuento real, quién puede hacer qué y los límites legales.
 > **Para quién.** El equipo, y cualquiera que tenga que defender el proyecto.
-> **Última revisión:** 18-11-2026. Reúne lo que estaba en `PLAN.md`, `REQUISITOS.md` y
+> **Última revisión:** 30-11-2026. Reúne lo que estaba en `PLAN.md`, `REQUISITOS.md` y
 > `CATALOGO-PERSONAL.md`, que se resumen en [HISTORIA](HISTORIA.md).
 
 > 📍 **En 10 segundos:** una web que **compara el precio de la misma prenda entre tiendas
 > chilenas**, guarda el **historial** y muestra el **descuento real**: contra el mínimo que
 > *nosotros* vimos, no contra el precio de referencia que inventa la tienda. Hoy cubre **ropa y
-> calzado de adulto** de **6 tiendas en vivo** (8 con parser). Quien entra con Google puede **guardar prendas, armar
+> calzado de adulto** de **7 tiendas en vivo** (10 con parser). Quien entra con Google puede **guardar prendas, armar
 > outfits y recibir un correo** cuando algo baja de precio, se agota o vuelve. No vendemos nada:
 > informamos y mandamos a la tienda.
 
@@ -59,7 +59,7 @@ barato, si el descuento es de verdad y si queda su talla.
 
 ```mermaid
 flowchart LR
-    T["6 tiendas en vivo"] -->|"barrido"| C["Catálogo<br/>una prenda, varias ofertas"]
+    T["7 tiendas en vivo"] -->|"barrido"| C["Catálogo<br/>una prenda, varias ofertas"]
     C --> B["Buscar y filtrar<br/>categoría, tienda, talla, precio"]
     C --> F["Ficha<br/>ofertas por tienda + historial"]
     F -->|"con Google"| A["Mi armario<br/>deseados + outfits"]
@@ -152,8 +152,10 @@ se suponía que el *style code* de fábrica permitía comparar exacto. Dos cosas
 
 | Tienda | Estado | Nota |
 |---|---|---|
-| Falabella · Paris · Hites · H&M · La Polar · Sparta | ✅ se barren | sitemaps o listados públicos |
-| Ripley | 🟡 | el parser funciona; el sitemap responde 403 al bot |
+| Falabella · Paris · Hites · H&M · La Polar | ✅ se barren | sitemaps, listados y el buscador de Falabella |
+| **Marathon** · **Skechers** | ✅ desde el 30-11 | venden los mismos modelos que el resto: Marathon es multimarca deportiva y Skechers, la tienda oficial |
+| Sparta | 🚫 desde el 27-11 | su firewall responde 403 a las IP de AWS y su `robots.txt` prohíbe `/graphql/` |
+| Ripley | 🟡 | el parser funciona y desde una IP de casa responde; **desde AWS, 403** |
 | Converse | 🚫 | su `robots.txt` bloquea a todos los bots |
 | Zara · Nike | 🚫 | bloquean al bot identificado |
 
@@ -199,9 +201,20 @@ El detalle técnico está en [ARQUITECTURA](ARQUITECTURA.md#4--persistencia) y e
 
 Es el problema difícil del proyecto: cada tienda usa su propio SKU y su propio nombre.
 
-**Hoy:** product-service arma un `canonicalKey` con la marca y el nombre, quitando género, color y
-talla. Si dos ofertas dan la misma llave, son la misma prenda. Es una **heurística**: a veces une
-dos modelos distintos o separa el mismo.
+**Hoy:** el **scraper** arma un `canonicalKey` con la marca y el nombre, quitando género, color,
+talla y palabras de uso («urbanas», «running»), y product-service agrupa las ofertas que dan la
+misma llave. Es una **heurística**: a veces une dos modelos distintos o separa el mismo. Las
+palabras que sí distinguen modelos («low», «mid», «jr», «cuero») no se quitan, porque juntar de más
+muestra un precio que no corresponde.
+
+> ⚠️ **Corrección del 30-11-2026:** este párrafo decía que la llave la armaba product-service. La
+> arma el scraper (`services/product_service_sync.py`); product-service solo la usa.
+
+**Lo que más pesaba no era la llave, sino qué se barría** (medido el 30-11): cada tienda entregaba
+una muestra al azar y de 749 productos, 1 estaba en dos tiendas. Con el **barrido enfocado** en
+modelos ancla y dos tiendas más, quedaron **66 de 2.533**
+([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)). Las ofertas que ya existían se
+juntan con `tools/reagrupar-catalogo.py` (audita por defecto; `--apply` exige un respaldo).
 
 **Lo que se midió (27-08), y por qué no basta con comparar texto:**
 

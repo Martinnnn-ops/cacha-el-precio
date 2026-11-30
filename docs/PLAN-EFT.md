@@ -4,7 +4,7 @@
 > funciona y qué puede salir mal. Es la versión para el equipo del plan acordado el 16 y 17-11 (plan
 > del 15-11 + issue [#49](https://github.com/Martinnnn-ops/cacha-el-precio/issues/49)).
 > **Para quién.** Los tres. Las tareas sueltas, para tomarlas, están en [TAREAS](TAREAS.md).
-> **Última revisión:** 28-11-2026 (monitoreo y `t3.medium`).
+> **Última revisión:** 30-11-2026 (más tiendas y barrido enfocado).
 
 > 📍 **En 10 segundos:** entrega el **miércoles 2-dic-2026 a las 17:00**. Primero se mergea
 > **Terraform** y se arma el **CI/CD**. Después, cada pedido lleva un **correlationId** en logs
@@ -86,7 +86,7 @@ se atrasa, se atrasa todo.
 | ⏸️ **Feed personalizado** | funcionalidad nueva entera que la rúbrica no pide |
 | 🚫 **Rediseño visual completo** | a dos semanas, sin diseño definido; se arregla solo lo roto (8e) |
 | ⏸️ **Kinesis para las visitas** | obligaría a cambiar un endpoint que funciona |
-| ⏸️ **Más tiendas** | extra, solo si sobra tiempo |
+| ✅ ~~Más tiendas~~ | se hizo el 30-11: Marathon y Skechers, más el barrido enfocado en modelos ancla ([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)) |
 
 ---
 
@@ -214,7 +214,7 @@ una migración con la tabla, una DLQ en `topologia.json` y la lista de sospechos
 ## 5 · Kinesis, los precios capturados
 
 **Por qué.** Lo pidió el profe el 10-11. Se usa donde tiene sentido: **muchos datos que valen poco
-por separado y se procesan en lotes**. Los precios de 8 tiendas cada 3 horas son eso.
+por separado y se procesan en lotes**. Los precios de todas las tiendas cada 3 horas son eso.
 
 **¿No es lo mismo que la cola `cep-ofertas-crudas`?** No:
 
@@ -299,6 +299,8 @@ datos para siempre) y **se guarda un solo precio**, el vigente.
 | 8d | **Ficha pulida:** tachado, «rango habitual», gráfico con fechas, tabla de historial | frontend + `estadisticas_precio`; con menos de 14 días, «historial insuficiente» | 🟡 precio habitual e historial real (PR #63, 27-11); el tachado depende del 8b |
 | 8e | Arreglar **lo visual roto** tras los merges | primero listar qué está roto | ⬜ |
 | 8f | Que el front no caiga a **datos falsos** (`USAR_MOCK`) | revisar que el entorno publicado apunte a la API | 🔎 |
+| 8g | **Que se compare de verdad entre tiendas:** 7 tiendas, barrido enfocado en modelos ancla y en paralelo, clave más fina | scraper + `tools/reagrupar-catalogo.py` ([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)) | ✅ 30-11: de 1 a 66 productos en 2+ tiendas |
+| 8h | **La ficha no mezcla colores:** una fila por oferta con su foto y sus tallas | frontend (`consolidarOfertas`) | ⬜ |
 
 Los huecos del gráfico (cuando la EC2 estuvo apagada) se marcan **«sin datos»**, no se unen los
 puntos.

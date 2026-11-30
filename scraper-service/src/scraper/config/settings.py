@@ -187,7 +187,14 @@ class Settings(BaseSettings):
         # 30-11-2026: medidos en los sitemaps, cada uno esta en 2+ tiendas
         # contando el buscador de Falabella. "blazer" no: calza con la chaqueta.
         "adidas gazelle,nike pegasus,nike downshifter,nike jordan,puma caven,"
-        "new balance 9060,converse chuck taylor,vans old skool,skechers go walk"
+        "new balance 9060,converse chuck taylor,vans old skool,skechers go walk,"
+        # 30-11-2026: modelos que ya estaban en el catalogo y aparecen en las 4
+        # tiendas grandes (Falabella, Paris, Hites, Marathon). La Pacific entro
+        # al catalogo por una categoria, de casualidad: sin ancla, la mayoria
+        # de sus colores en Falabella quedaba fuera. "Tensaur" no: es de nino.
+        "nike pacific,nike run defy,nike quest,nike precision,"
+        "adidas supernova,adidas predator,adidas galaxy,adidas adizero,"
+        "puma flexfocus,puma king,new balance 1000"
     )
 
     @property

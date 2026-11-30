@@ -2,7 +2,7 @@
 
 > **Qué es.** La bolsa de tareas pendientes hasta la EFT y las reglas para trabajar sin pisarse.
 > **Para quién.** Los tres. El porqué de cada tarea está en [PLAN-EFT](PLAN-EFT.md).
-> **Última revisión:** 28-11-2026. La historia del EP1 quedó en
+> **Última revisión:** 30-11-2026. La historia del EP1 quedó en
 > [HISTORIA](HISTORIA.md).
 
 > 📍 **En 10 segundos:** **no hay dueños.** El que puede, toma una tarea 🟢, la pasa a 🟡 y la sube
@@ -64,10 +64,12 @@
 | | Tarea | Toca | Límite |
 |---|---|---|---|
 | ✅ | ~~Limpiar el catálogo con `tools/limpiar-catalogo.py`~~ — 28-nov: la auditoría contra la EC2 dio **0 prendas** para borrar; no se aplicó nada | datos, con AWS prendido | 24-nov |
-| ✅ | ~~Barrido automático cada 3 h en la EC2~~ — PR #62; corriendo (Paris y Hites, ~20 min cada vez) | `tools/desplegar.sh` (timer) | 24-nov |
+| ✅ | ~~Barrido automático cada 3 h en la EC2~~ — PR #62; desde el 30-11 son 7 tiendas en paralelo (~21 min) | `tools/desplegar.sh` (timer) | 24-nov |
 | 🟢 | Guardar 3 precios (normal, internet, tarjeta) para que aparezca el tachado | `scraper-service/`, `product-service/` | 26-nov |
 | 🟡 | Ficha pulida: ✅ precio habitual e historial real (PR #63); **falta** repasar lo visual roto tras los merges y revisar `USAR_MOCK` en `www` | `frontend/` | 28-nov |
 | ✅ | ~~**Prometheus + Grafana + Loki** (perfil `monitoreo`)~~ — PR #65 y #66, desplegado en la EC2 `t3.medium` el 28-nov; CloudWatch funciona con el `LabRole` ([ADR-036](adr/036-monitoreo-prometheus-grafana-loki.md)) | `docker-compose.yml`, `infra/monitoreo/` | 29-nov |
+| ✅ | ~~**Que se compare entre tiendas:** Marathon y Skechers, barrido enfocado en modelos ancla y en paralelo, clave más fina y reagrupar~~ — 30-11, rama `feature/mas-tiendas`: de 1 a 66 productos en 2+ tiendas ([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)) | `scraper-service/`, `tools/` | 30-11 |
+| 🟢 | **La ficha no mezcla colores:** una fila por oferta con su foto y sus tallas, y el «desde» dice que es el precio del modelo | `frontend/` (`producto.adapter.js`, «Elige tu tienda») | 1-dic |
 
 ### Cierre
 
@@ -75,7 +77,7 @@
 |---|---|---|---|
 | 🟢 | **PR `development` → `main`**: el lanzamiento (364 commits). Publica también el front: acordarlo con Panditax y después `MONO_BRANCH: main` en su repo | — | 30-nov |
 | 🟢 | Video, informes y ensayo de la defensa individual | fuera del repo | 2-dic |
-| ⏸️ | Feed personalizado, rediseño visual completo, más tiendas, Kafka | — | después de la EFT |
+| ⏸️ | Feed personalizado, rediseño visual completo, Kafka, ventana que rota por los sitemaps | — | después de la EFT |
 
 ---
 
