@@ -69,7 +69,7 @@
 | 🟡 | Ficha pulida: ✅ precio habitual e historial real (PR #63); **falta** repasar lo visual roto tras los merges y revisar `USAR_MOCK` en `www` | `frontend/` | 28-nov |
 | ✅ | ~~**Prometheus + Grafana + Loki** (perfil `monitoreo`)~~ — PR #65 y #66, desplegado en la EC2 `t3.medium` el 28-nov; CloudWatch funciona con el `LabRole` ([ADR-036](adr/036-monitoreo-prometheus-grafana-loki.md)) | `docker-compose.yml`, `infra/monitoreo/` | 29-nov |
 | ✅ | ~~**Que se compare entre tiendas:** Marathon y Skechers, barrido enfocado en modelos ancla y en paralelo, clave más fina y reagrupar~~ — 30-11, rama `feature/mas-tiendas`: de 1 a 66 productos en 2+ tiendas ([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)) | `scraper-service/`, `tools/` | 30-11 |
-| 🟢 | **La ficha no mezcla colores:** una fila por oferta con su foto y sus tallas, y el «desde» dice que es el precio del modelo | `frontend/` (`producto.adapter.js`, «Elige tu tienda») | 1-dic |
+| ✅ | ~~**La ficha no mezcla colores:** una fila por oferta con su foto y sus tallas, y el «desde» dice que es el precio del modelo~~ — 30-11, rama `feature/ficha-por-oferta` (`allOffers` en product-service) | `frontend/`, `product-service/` | 1-dic |
 
 ### Cierre
 

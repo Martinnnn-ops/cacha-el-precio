@@ -48,6 +48,21 @@ const listadas = computed(() => {
 
 const masBarata = computed(() => listadas.value.find((o) => o.stock) ?? null)
 
+// Un producto es un MODELO: sus ofertas pueden ser de colores distintos, y una
+// tienda puede tener varias (30-11-2026). Si las ofertas traen más de una foto
+// distinta, cada fila muestra la suya: así se ve que la barata es otro color
+// y no se compara una roja contra una negra sin notarlo. Con una sola foto
+// (o ninguna) la miniatura no aporta y se omite.
+const conFotos = computed(
+  () => new Set(props.ofertas.map((o) => o.imagen).filter(Boolean)).size > 1,
+)
+
+function esLaMasBarata(oferta) {
+  // Por oferta y no por tienda: con dos colores en la misma tienda, marcar
+  // por tienda pintaba de verde también el caro.
+  return masBarata.value !== null && oferta === masBarata.value
+}
+
 function condicionDe(oferta) {
   return CONDICIONES[oferta.condicion] ?? null
 }
@@ -75,31 +90,41 @@ function condicionDe(oferta) {
         :key="oferta.id ?? oferta.codigo ?? `${oferta.tienda}-${indice}`"
         class="oferta"
         :class="{
-          'oferta--mejor': comparando && oferta.tienda === masBarata?.tienda,
+          'oferta--mejor': comparando && esLaMasBarata(oferta),
           'oferta--agotada': !oferta.stock,
         }"
       >
         <div class="oferta__quien">
-          <p class="oferta__tienda">
-            <span
-              class="oferta__punto"
-              :style="{ background: colorTienda(oferta.tienda) }"
-            />
-            {{ nombreTienda(oferta.tienda) }}
-          </p>
+          <img
+            v-if="conFotos && oferta.imagen"
+            :src="oferta.imagen"
+            :alt="`El color que vende ${nombreTienda(oferta.tienda)}`"
+            class="oferta__foto"
+            loading="lazy"
+            decoding="async"
+          />
+          <div class="oferta__quien-texto">
+            <p class="oferta__tienda">
+              <span
+                class="oferta__punto"
+                :style="{ background: colorTienda(oferta.tienda) }"
+              />
+              {{ nombreTienda(oferta.tienda) }}
+            </p>
 
-          <p class="oferta__etiquetas">
-            <span
-              v-if="condicionDe(oferta)"
-              class="etiqueta etiqueta--aviso"
-            >
-              {{ condicionDe(oferta).texto }}
-            </span>
+            <p class="oferta__etiquetas">
+              <span
+                v-if="condicionDe(oferta)"
+                class="etiqueta etiqueta--aviso"
+              >
+                {{ condicionDe(oferta).texto }}
+              </span>
 
-            <span v-if="oferta.medioPago" class="etiqueta mono">
-              {{ oferta.medioPago }}
-            </span>
-          </p>
+              <span v-if="oferta.medioPago" class="etiqueta mono">
+                {{ oferta.medioPago }}
+              </span>
+            </p>
+          </div>
         </div>
 
         <div class="oferta__precio">
@@ -229,6 +254,22 @@ function condicionDe(oferta) {
 
 .oferta__quien {
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--cep-sp-3);
+}
+.oferta__quien-texto {
+  min-width: 0;
+}
+/* La foto de la oferta: chica, porque solo tiene que decir «este color». */
+.oferta__foto {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: var(--cep-wash);
+  border: 1px solid var(--cep-line-media);
+  border-radius: var(--cep-r-sm);
 }
 .oferta__tienda {
   display: flex;

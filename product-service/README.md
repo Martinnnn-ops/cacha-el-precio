@@ -3,7 +3,7 @@
 > **Qué es.** El dueño del catálogo que ve la gente: cada producto con las ofertas de cada tienda,
 > el armario personal de cada usuario y los avisos de cambio de precio.
 > **Para quién.** El equipo y quien programe con IA en este módulo.
-> **Última revisión:** 18-11-2026.
+> **Última revisión:** 30-11-2026.
 
 > 📍 **En 10 segundos:** ASP.NET Core 10 + EF Core sobre **PostgreSQL, esquema `product`**.
 > Recibe las ofertas del scraper por la **cola `cep-ofertas-crudas`** (o por HTTP), las agrupa por
@@ -63,7 +63,8 @@ erDiagram
 |---|---|
 | `(Store, ExternalId)` es único | repetir el mismo `POST` **actualiza**, no duplica: la ingesta es idempotente |
 | `canonicalKey` agrupa el mismo modelo entre tiendas | si no viene, se deriva del nombre quitando género, color y talla. Es una heurística ([ADR-025](../docs/adr/025-catalogo-multi-oferta-postgresql.md)) |
-| Una tienda con varios SKU del mismo modelo se muestra como **una** oferta | el menor precio disponible y la unión de tallas, para no parecer dos tiendas |
+| Una tienda con varios SKU del mismo modelo se muestra como **una** oferta en `offers` | el menor precio disponible y la unión de tallas, para no parecer dos tiendas en el listado |
+| La ficha trae además **`allOffers`**: todas, sin consolidar | un producto es un *modelo* y sus SKU pueden ser **colores distintos** a precios distintos. La ficha muestra cada uno con su foto y sus tallas (30-11-2026). En el listado viene `null` |
 | `slug`, `visits` y `createdAt` **no se aceptan** en la petición | el slug es identidad pública; las visitas solo suben de a una con un `UPDATE … + 1` atómico; la fecha la pone el servicio en UTC |
 | Los campos de categoría son **texto abierto** | una categoría nueva legítima no bloquea la ingesta |
 | Lo infantil se **rechaza** al entrar y se **oculta** al leer | política del catálogo ([ADR-028](../docs/adr/028-armario-personal-y-politica-catalogo.md)) |
@@ -113,7 +114,7 @@ gateway, que las publica en español.
 |---|---|---|
 | GET | `/api/products` | productos con sus ofertas |
 | GET | `/api/products/{id}` | un producto · con `Version: 2.0`, **302** a su slug |
-| GET | `/api/products/{slug}` | un producto por su URL legible (`Version: 2.0`) |
+| GET | `/api/products/{slug}` | un producto por su URL legible (`Version: 2.0`), con el precio habitual y `allOffers` |
 | GET | `/api/products/by-category/{c}` · `/by-price/{p}` · `/by-size/{t}` | filtros |
 | POST | `/api/products` | upsert idempotente; `200` |
 | PUT · DELETE | `/api/products/{id}` | actualizar (`204`) o borrar con sus ofertas |

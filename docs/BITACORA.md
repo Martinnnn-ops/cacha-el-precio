@@ -32,6 +32,27 @@ Rama `feature/mas-tiendas`, desplegada en la EC2 y probada ahí
 - **Lo que queda:** la ficha **mezcla colores** de un mismo modelo (una oferta por tienda, la más
   barata, y las tallas de todos los colores juntas). Va en otra rama, del front.
 
+**Después, el mismo día: la ficha por oferta** (rama `feature/ficha-por-oferta`, después del merge
+del PR #68).
+
+- **El caso real:** Nike Pacific con «Desde $40.015» (la blanca/negra de Marathon) al lado de
+  Falabella a $86.990, que era la **roja**. La roja de Marathon, también a $86.990, no se veía.
+- **La causa estaba en dos lados:** `product-service` (`ToResponse`) deja una oferta por tienda y
+  junta sus tallas, y el front lo volvía a hacer en `consolidarOfertas`.
+- **Arreglo sin romper el contrato:** la ficha trae un campo nuevo, **`allOffers`** (todas, sin
+  consolidar; `null` en el listado). El front lo usa solo en «Elige tu tienda»: una fila por oferta
+  con su foto cuando hay más de una foto distinta, sus tallas, y la más barata se marca por oferta
+  (antes, por tienda). Bajo el «Desde», un aviso de que es el precio del modelo.
+- **De paso:** al entrar directo a una ficha las tiendas salían en minúscula («marathon»,
+  «falabella») porque la lista del store todavía no cargaba. Ahora el nombre cae a
+  `TIENDAS_CONOCIDAS` antes que al id.
+- **Probado:** el adaptador con la respuesta real de la API y con una que trae `allOffers`, y la
+  ficha local (`vite` contra `api.cacha-el-precio.com`) con las fotos de cada oferta.
+- **Un error que se vio recién con la ficha por oferta:** el parser de Marathon tomaba **todas** las
+  tallas del selector, también las agotadas (tachadas en la página, clase `unselectable`): cada
+  color salía con 15 tallas. Ahora solo cuenta las disponibles; la prueba exige las 5 de la ficha
+  guardada.
+
 
 ## 28-11 · Prometheus, Grafana y Loki, y la EC2 a `t3.medium` — Martín
 

@@ -80,7 +80,6 @@ cerrarlo, se borra de aquí y se anota en la [bitácora](BITACORA.md).
 | 🟡 | `tools/respaldar.sh` **no vuelca el esquema `notification`** | quien sigue una prenda la deja de seguir al migrar de cuenta |
 | 🟡 | El front publicado (repo de Panditax) **todavía muestra «Administrar»** | esos botones reciben 404/405; falta el `subtree` |
 | 🟡 | El scraper guarda **un precio**, no tres | la ficha no muestra el tachado |
-| 🟡 | **La ficha mezcla colores** de un mismo modelo: deja una oferta por tienda (la más barata, que puede ser otro color) y junta las tallas de todos | la persona puede comparar un color contra otro sin darse cuenta ([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)) |
 | 🟡 | Ripley responde **403 desde las IP de AWS** (desde una IP de casa, no) | su parser existe, pero no entra al barrido |
 | 🟡 | Secretos en `.env` en la EC2, sin gestor de secretos | calidad; no entra en la EFT |
 | 🟠 | **Puerto 22 abierto a todo internet** para el CD (solo con llave) | en una cuenta real sería OIDC + SSM; hay que saber defenderlo ([ADR-034](adr/034-cicd-con-github-actions.md)) |

@@ -94,6 +94,26 @@ public class PrecioHabitualFichaTests
         Assert.NotNull(habitual);
         Assert.Equal("dentro", habitual.Ubicacion);
     }
+
+    [Fact]
+    public void La_ficha_trae_cada_color_por_separado_y_el_listado_no()
+    {
+        // Caso real del 30-11: Nike Pacific blanca en Marathon a $40.015 y la
+        // roja a $86.990, en la misma tienda. Offers deja una por tienda.
+        var producto = Producto(("marathon", "105", 40015), ("marathon", "606", 86990), ("falabella", "F1", 86990));
+        producto.Offers[0].Sizes = ["6", "7"];
+        producto.Offers[1].Sizes = ["9"];
+
+        var ficha = producto.ToResponse(new Dictionary<(string, string), EstadisticaPrecio>());
+
+        Assert.Equal(2, ficha.Offers.Count);
+        Assert.NotNull(ficha.AllOffers);
+        Assert.Equal(3, ficha.AllOffers.Count);
+        var roja = ficha.AllOffers.Single(o => o.ExternalId == "606");
+        Assert.Equal(86990, roja.Price);
+        Assert.Equal(["9"], roja.Sizes);   // sus tallas, no las de la blanca
+        Assert.Null(producto.ToResponse().AllOffers);
+    }
 }
 
 public class HistorialFichaTests
@@ -161,4 +181,5 @@ public class HistorialFichaTests
 
         Assert.Equal("2026-11-01", h.Single().Fecha);
     }
+
 }
