@@ -134,7 +134,16 @@ class Settings(BaseSettings):
         "https://www.falabella.com/falabella-cl/category/cat1320010/Poleras-Hombre,"
         "https://www.falabella.com/falabella-cl/category/cat850068/Zapatillas-Mujer,"
         # 30-11-2026: el foco del catalogo es calzado de marca y faltaba el de hombre.
-        "https://www.falabella.com/falabella-cl/category/cat850064/Zapatillas-Hombre"
+        "https://www.falabella.com/falabella-cl/category/cat850064/Zapatillas-Hombre,"
+        # 30-11-2026: para que el catalogo crezca. Cada pagina de listado trae
+        # ~48 prendas en UN pedido, la fuente mas rendidora de todas.
+        "https://www.falabella.com/falabella-cl/category/CATG35031/Poleras-Mujer,"
+        "https://www.falabella.com/falabella-cl/category/cat7500027/Polerones-hombre,"
+        "https://www.falabella.com/falabella-cl/category/cat7350055/Polerones-Mujer,"
+        "https://www.falabella.com/falabella-cl/category/cat7450073/Jeans-Hombre,"
+        "https://www.falabella.com/falabella-cl/category/CATG34996/Jeans-Mujer,"
+        "https://www.falabella.com/falabella-cl/category/cat6930355/Zapatillas-deportivas-hombre,"
+        "https://www.falabella.com/falabella-cl/category/cat7500146/Zapatillas-deportivas-mujer"
     )
     falabella_listing_pages: int = Field(default=3, ge=1, le=20)
     # Paris publica 43 sitemaps mezclando marcas, categorias y productos.
@@ -171,13 +180,27 @@ class Settings(BaseSettings):
         "adidas superstar,adidas samba,adidas campus,"
         "nike court vision,nike air max,nike air force 1,nike revolution,nike dunk low,"
         "puma carina,puma smash,puma rebound,puma suede,"
-        "new balance 515,new balance 574,new balance 530"
+        "new balance 515,new balance 574,new balance 530,"
+        # 30-11-2026: medidos en los sitemaps, cada uno esta en 2+ tiendas
+        # contando el buscador de Falabella. "blazer" no: calza con la chaqueta.
+        "adidas gazelle,nike pegasus,nike downshifter,nike jordan,puma caven,"
+        "new balance 9060,converse chuck taylor,vans old skool,skechers go walk"
     )
 
     @property
     def anclas(self) -> list[tuple[str, str]]:
         """(marca, modelo) de cada ancla: "new balance 515" -> ("new balance", "515")."""
-        marcas = ("new balance", "adidas", "nike", "puma", "asics", "reebok", "skechers")
+        marcas = (
+            "new balance",
+            "adidas",
+            "nike",
+            "puma",
+            "asics",
+            "reebok",
+            "skechers",
+            "converse",
+            "vans",
+        )
         pares: list[tuple[str, str]] = []
         for crudo in self.modelos_ancla.split(","):
             texto = " ".join(crudo.lower().split())

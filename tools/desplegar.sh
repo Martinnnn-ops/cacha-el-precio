@@ -443,7 +443,7 @@ set -e
 if [ ! -f /etc/default/cep-barrido ]; then
   cat > /etc/default/cep-barrido <<'VALORES'
 CEP_BARRIDO_TIENDAS="paris hites falabella hym lapolar marathon"
-CEP_BARRIDO_LIMITE=250
+CEP_BARRIDO_LIMITE=500
 VALORES
 fi
 
@@ -451,7 +451,7 @@ cat > /usr/local/bin/cep-barrido <<'GUION'
 #!/usr/bin/env bash
 set -uo pipefail
 TIENDAS="${CEP_BARRIDO_TIENDAS:-paris hites falabella hym lapolar marathon}"
-LIMITE="${CEP_BARRIDO_LIMITE:-250}"
+LIMITE="${CEP_BARRIDO_LIMITE:-500}"
 FALLOS=0
 for T in $TIENDAS; do
   # La salida queda en el journal: journalctl -u cep-barrido
