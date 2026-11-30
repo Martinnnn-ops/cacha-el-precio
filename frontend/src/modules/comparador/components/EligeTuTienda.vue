@@ -92,7 +92,6 @@ function condicionDe(oferta) {
         :class="{
           'oferta--mejor': comparando && esLaMasBarata(oferta),
           'oferta--agotada': !oferta.stock,
-          'oferta--con-foto': conFotos,
         }"
       >
         <div class="oferta__quien">
@@ -105,26 +104,26 @@ function condicionDe(oferta) {
             decoding="async"
           />
           <div class="oferta__quien-texto">
-          <p class="oferta__tienda">
-            <span
-              class="oferta__punto"
-              :style="{ background: colorTienda(oferta.tienda) }"
-            />
-            {{ nombreTienda(oferta.tienda) }}
-          </p>
+            <p class="oferta__tienda">
+              <span
+                class="oferta__punto"
+                :style="{ background: colorTienda(oferta.tienda) }"
+              />
+              {{ nombreTienda(oferta.tienda) }}
+            </p>
 
-          <p class="oferta__etiquetas">
-            <span
-              v-if="condicionDe(oferta)"
-              class="etiqueta etiqueta--aviso"
-            >
-              {{ condicionDe(oferta).texto }}
-            </span>
+            <p class="oferta__etiquetas">
+              <span
+                v-if="condicionDe(oferta)"
+                class="etiqueta etiqueta--aviso"
+              >
+                {{ condicionDe(oferta).texto }}
+              </span>
 
-            <span v-if="oferta.medioPago" class="etiqueta mono">
-              {{ oferta.medioPago }}
-            </span>
-          </p>
+              <span v-if="oferta.medioPago" class="etiqueta mono">
+                {{ oferta.medioPago }}
+              </span>
+            </p>
           </div>
         </div>
 
