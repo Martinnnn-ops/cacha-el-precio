@@ -34,7 +34,16 @@ public static class EntityToResponse
                 .GroupBy(offer => offer.Store, StringComparer.OrdinalIgnoreCase)
                 .Select(group => ToStoreOffer(group, estadisticas))
                 .OrderBy(offer => offer.Price)
-                .ToList()
+                .ToList(),
+            // Solo la ficha pasa estadísticas: el listado no necesita el detalle.
+            AllOffers = estadisticas is null
+                ? null
+                : product.Offers
+                    .Select(offer => ToStoreOffer(
+                        new[] { offer }.GroupBy(o => o.Store, StringComparer.OrdinalIgnoreCase).Single(),
+                        estadisticas))
+                    .OrderBy(offer => offer.Price)
+                    .ToList()
         };
     }
 

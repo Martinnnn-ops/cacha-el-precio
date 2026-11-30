@@ -86,6 +86,9 @@ producto tiene prioridad y, si falta, se usa la primera imagen de una oferta.
 piernas y pies—; el mapa por categoría queda sólo como compatibilidad con
 respuestas antiguas. El adaptador también consolida defensivamente los SKU
 repetidos de una misma tienda y limita el resumen de tarjeta a cuatro tiendas.
+La ficha usa además `ofertas[]`, **sin consolidar**, que sale de `allOffers` del
+detalle (30-11-2026): un producto es un modelo y sus ofertas pueden ser colores
+distintos, así que «Elige tu tienda» muestra cada una con su foto y sus tallas.
 `slug` se conserva para que el detalle, las tarjetas y el sitemap compartan la
 misma URL canónica que el backend. Los enlaces antiguos `nombre-id` se reconocen
 y se reemplazan sin añadirlos al historial. `visits` y `createdAt` son los dos campos por

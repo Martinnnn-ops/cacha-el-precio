@@ -152,6 +152,18 @@ const ofertasDisponibles = computed(
   () => (producto.value?.precios ?? []).filter((oferta) => oferta.stock).length,
 )
 
+// Todas las ofertas del modelo, una por color y tienda (30-11-2026). Los datos
+// de ejemplo (USAR_MOCK) no traen `ofertas`: ahí se usan las consolidadas.
+const ofertasDelModelo = computed(
+  () => producto.value?.ofertas ?? producto.value?.precios ?? [],
+)
+
+// Más de una foto distinta = más de un color publicado. Entonces el «Desde» es
+// el precio del modelo, no necesariamente el del color de la foto.
+const variosColores = computed(
+  () => new Set(ofertasDelModelo.value.map((o) => o.imagen).filter(Boolean)).size > 1,
+)
+
 // La marca no siempre viene (la API no la guarda). Sin este guard el eyebrow
 // salía como " · Poleras", con el separador colgando al principio.
 // Hueco de anuncio de la ficha: la columna del dinero es donde más tiempo se
@@ -291,6 +303,9 @@ const subtitulo = computed(() =>
               <p class="cabecera__monto">
                 {{ formatearPrecio(masBarato.precio) }}
               </p>
+              <p v-if="variosColores" class="mono cabecera__aviso">
+                Precio del modelo: abajo está el color de cada oferta.
+              </p>
               <p v-if="minimo" class="mono cabecera__minimo">
                 Mínimo que hemos visto: {{ formatearPrecio(minimo.precio) }}
               </p>
@@ -315,7 +330,7 @@ const subtitulo = computed(() =>
       </header>
 
       <!-- ——— dónde comprarla: el bloque que resuelve la visita ——— -->
-      <EligeTuTienda :ofertas="producto.precios" :comparando="comparando" />
+      <EligeTuTienda :ofertas="ofertasDelModelo" :comparando="comparando" />
 
       <!-- Pausa editorial después de resolver la compra. Nunca se interpone
            entre el nombre del producto y sus precios o tallas. -->
@@ -434,6 +449,11 @@ const subtitulo = computed(() =>
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+.cabecera__aviso {
+  margin: var(--cep-sp-15) 0 0;
+  font-size: var(--cep-fs-xs);
+  color: var(--cep-muted);
 }
 .cabecera__minimo {
   margin: var(--cep-sp-15) 0 0;

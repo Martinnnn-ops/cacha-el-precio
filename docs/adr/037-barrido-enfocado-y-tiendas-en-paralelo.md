@@ -65,6 +65,8 @@ PostgreSQL compartía una conexión, así que con 6 tiendas y 500 fichas el cicl
 - **La ficha mezcla colores**: un producto es el *modelo*, y el «desde $40.015» puede ser de otro
   color que la oferta de otra tienda. El front además deja una oferta por tienda y junta las tallas
   de todos los colores. Se arregla en el front (una fila por oferta con su foto), no aquí.
+  ✅ Hecho el 30-11 (rama `feature/ficha-por-oferta`): la ficha recibe `allOffers` y muestra cada
+  oferta con su foto y sus tallas.
 - La lista de anclas **se mantiene a mano**: un modelo nuevo no se compara hasta que alguien lo
   agrega.
 - Lo que no es ancla sigue siendo una muestra: el catálogo general **no crece** en cada ciclo

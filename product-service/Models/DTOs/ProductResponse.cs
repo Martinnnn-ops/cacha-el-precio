@@ -18,6 +18,16 @@ public sealed class ProductResponse
     public IReadOnlyList<ProductOfferResponse> Offers { get; set; } = [];
 
     /// <summary>
+    /// TODAS las ofertas, sin consolidar por tienda: una por color publicado,
+    /// cada una con sus tallas, su foto y su precio habitual. Solo viene en la
+    /// ficha (null en el listado). Un producto es un MODELO y una tienda puede
+    /// vender varios colores a precios distintos: <c>Offers</c> deja el más
+    /// barato de cada tienda y junta sus tallas, y en la ficha eso hacía
+    /// comparar un color contra otro sin que se notara (30-11-2026).
+    /// </summary>
+    public IReadOnlyList<ProductOfferResponse>? AllOffers { get; set; }
+
+    /// <summary>
     /// Un punto por día con el último precio de cada tienda (la llave es la
     /// tienda en minúsculas). Solo viene en la ficha; en el listado va vacío.
     /// </summary>

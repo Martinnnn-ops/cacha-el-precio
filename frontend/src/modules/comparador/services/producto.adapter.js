@@ -8,7 +8,7 @@
 //         historial[] { fecha, precios: { tienda: precio } }   (solo en la ficha)
 //   App   Producto { id, nombre, categoria, precios[], historial[] }
 
-import { TIENDAS_CONOCIDAS } from '../data/tiendas.js'
+import { TIENDAS_CONOCIDAS, nombreLegible } from '../data/tiendas.js'
 
 // Fuente de respaldo para productos antiguos que no identifican la tienda.
 export const FUENTE_UNICA = {
@@ -111,26 +111,45 @@ function ofertasDe(producto) {
   return Array.isArray(producto?.offers) ? producto.offers : [producto]
 }
 
+// Una oferta de la API, tal como la usa el front.
+function adaptarOferta(oferta) {
+  return {
+    id: oferta.id == null ? null : String(oferta.id),
+    codigo: texto(oferta.externalId),
+    tienda: idTienda(oferta.store) || FUENTE_UNICA.id,
+    precio: Number(oferta.price),
+    precioLista: null,
+    stock: oferta.active !== false,
+    url: texto(oferta.url) || null,
+    tallas: tallasDisponibles(oferta.sizes),
+    imagen: texto(oferta.image) || null,
+    habitual: adaptarHabitual(oferta.habitual),
+  }
+}
+
+function conPrecio(ofertas) {
+  return ofertas.filter((oferta) => Number.isFinite(Number(oferta?.price)))
+}
+
+// Todas las ofertas, SIN consolidar (30-11-2026). Un producto es un MODELO y
+// sus ofertas pueden ser de colores distintos: la ficha las muestra una por
+// una, cada una con su foto y sus tallas, para no comparar un color contra
+// otro sin que se note. Caso real: Nike Pacific blanca/negra en Marathon a
+// $40.015 contra la roja en Falabella a $86.990, que salían como «la misma».
+function todasLasOfertas(ofertas) {
+  return conPrecio(ofertas).map(adaptarOferta)
+}
+
+// Las tarjetas, los filtros y la vista de comparar siguen trabajando con una
+// oferta por tienda (la más barata): ahí lo que importa es «desde cuánto».
 function consolidarOfertas(ofertas) {
   const porTienda = new Map()
 
-  ofertas
-    .filter((oferta) => Number.isFinite(Number(oferta?.price)))
+  conPrecio(ofertas)
     .forEach((oferta) => {
-      const tienda = idTienda(oferta.store) || FUENTE_UNICA.id
+      const candidata = adaptarOferta(oferta)
+      const tienda = candidata.tienda
       const actual = porTienda.get(tienda)
-      const candidata = {
-        id: oferta.id == null ? null : String(oferta.id),
-        codigo: texto(oferta.externalId),
-        tienda,
-        precio: Number(oferta.price),
-        precioLista: null,
-        stock: oferta.active !== false,
-        url: texto(oferta.url) || null,
-        tallas: tallasDisponibles(oferta.sizes),
-        imagen: texto(oferta.image) || null,
-        habitual: adaptarHabitual(oferta.habitual),
-      }
 
       if (!actual) {
         porTienda.set(tienda, candidata)
@@ -181,7 +200,7 @@ export function adaptarTiendas(productos = []) {
     .sort(([, a], [, b]) => a.localeCompare(b, 'es'))
     .map(([id, nombre], indice) => ({
       id,
-      nombre: TIENDAS_CONOCIDAS[id]?.nombre ?? nombre,
+      nombre: TIENDAS_CONOCIDAS[id]?.nombre ?? nombreLegible(nombre),
       color:
         TIENDAS_CONOCIDAS[id]?.color ??
         COLORES_TIENDA[indice % COLORES_TIENDA.length],
@@ -225,6 +244,11 @@ export function adaptarProductos(filas = []) {
         pros: [],
         contras: [],
         precios: ofertas,
+        // La ficha trae `allOffers` (product-service, 30-11-2026): todas, sin
+        // consolidar. El listado no la trae y ahí basta con `offers`.
+        ofertas: todasLasOfertas(
+          Array.isArray(fila.allOffers) ? fila.allOffers : ofertasOriginales,
+        ),
         historial: adaptarHistorial(fila.historial),
       }
     })

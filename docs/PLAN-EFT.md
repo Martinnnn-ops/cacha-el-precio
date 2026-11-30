@@ -300,7 +300,7 @@ datos para siempre) y **se guarda un solo precio**, el vigente.
 | 8e | Arreglar **lo visual roto** tras los merges | primero listar qué está roto | ⬜ |
 | 8f | Que el front no caiga a **datos falsos** (`USAR_MOCK`) | revisar que el entorno publicado apunte a la API | 🔎 |
 | 8g | **Que se compare de verdad entre tiendas:** 7 tiendas, barrido enfocado en modelos ancla y en paralelo, clave más fina | scraper + `tools/reagrupar-catalogo.py` ([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)) | ✅ 30-11: de 1 a 66 productos en 2+ tiendas |
-| 8h | **La ficha no mezcla colores:** una fila por oferta con su foto y sus tallas | frontend (`consolidarOfertas`) | ⬜ |
+| 8h | **La ficha no mezcla colores:** una fila por oferta con su foto y sus tallas | `allOffers` en la ficha de product-service + frontend | ✅ 30-11, rama `feature/ficha-por-oferta` |
 
 Los huecos del gráfico (cuando la EC2 estuvo apagada) se marcan **«sin datos»**, no se unen los
 puntos.
