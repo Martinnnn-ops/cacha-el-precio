@@ -13,7 +13,10 @@ La mecanica esta en ParserJsonLd. Particularidades de esta tienda
     no esta bajo /marcas/, del comienzo del nombre ("Nike Zapatillas...").
   - Las tallas no estan en el JSON-LD: van en los botones del selector
     (data-attr-value). El primero de esos valores es el codigo de color
-    del fabricante ("IB2998-004"), no una talla, y se descarta.
+    del fabricante ("IB2998-004"), no una talla, y se descarta. Las
+    agotadas siguen en el selector, dentro de un boton con la clase
+    "unselectable" (tachadas en la pagina): esas tampoco se cuentan.
+    Corregido el 30-11: antes salian las 15 tallas de cada color.
 """
 
 from __future__ import annotations
@@ -86,13 +89,24 @@ class MarathonParser(ParserJsonLd):
         )
 
     def _completar(self, sopa: BeautifulSoup, html: str) -> dict[str, Any]:
-        valores = [b.get("data-attr-value") for b in sopa.select("[data-attr-value]")]
         tallas: list[str] = []
-        for valor in valores:
-            texto = str(valor or "").strip()
-            if _TALLA.match(texto) and texto not in tallas:
-                tallas.append(texto)
+        for boton in sopa.select("[data-attr-value]"):
+            texto = str(boton.get("data-attr-value") or "").strip()
+            if not _TALLA.match(texto) or texto in tallas:
+                continue
+            if self._agotada(boton):
+                continue
+            tallas.append(texto)
         return {"size": tallas} if tallas else {}
+
+    @staticmethod
+    def _agotada(boton: Any) -> bool:
+        """La talla esta tachada: su boton contenedor lleva "unselectable"."""
+        for ancestro in boton.parents:
+            clases = ancestro.get("class") or []
+            if "size-attribute" in clases:
+                return "unselectable" in clases
+        return False
 
     @staticmethod
     def _marca_real(marca: str, url: str, nombre: str) -> str:

@@ -239,11 +239,16 @@ def test_marathon_cambia_el_codigo_de_marca_por_la_marca_real():
     assert p.price == 44994  # el precio final, no el normal de $74.990
 
 
-def test_marathon_lee_las_tallas_y_descarta_el_codigo_de_color():
+def test_marathon_lee_solo_las_tallas_disponibles_sin_el_codigo_de_color():
+    """
+    En la ficha guardada, Marathon tacha (clase "unselectable") todas menos
+    8, 8.5, 9, 9.5 y 12. Antes salian las 15, y la ficha decia que habia
+    talla 6 de un modelo que ya no la tenia.
+    """
     p = MarathonParser().parse_product(html_de("marathon"))
     assert p is not None
     assert "IB2998-004" not in p.sizes
-    assert p.sizes[:3] == ["6", "6.5", "7"]
+    assert p.sizes == ["8", "8.5", "9", "9.5", "12"]
 
 
 @pytest.mark.parametrize(

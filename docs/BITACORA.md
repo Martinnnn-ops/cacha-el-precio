@@ -48,6 +48,10 @@ del PR #68).
   `TIENDAS_CONOCIDAS` antes que al id.
 - **Probado:** el adaptador con la respuesta real de la API y con una que trae `allOffers`, y la
   ficha local (`vite` contra `api.cacha-el-precio.com`) con las fotos de cada oferta.
+- **Un error que se vio recién con la ficha por oferta:** el parser de Marathon tomaba **todas** las
+  tallas del selector, también las agotadas (tachadas en la página, clase `unselectable`): cada
+  color salía con 15 tallas. Ahora solo cuenta las disponibles; la prueba exige las 5 de la ficha
+  guardada.
 
 
 ## 28-11 · Prometheus, Grafana y Loki, y la EC2 a `t3.medium` — Martín
