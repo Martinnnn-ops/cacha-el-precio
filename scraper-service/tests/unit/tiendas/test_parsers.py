@@ -16,6 +16,7 @@ from scraper.domain.clothing import es_vestimenta
 from scraper.scrapers.hites.parser import HitesParser
 from scraper.scrapers.hym.parser import HymParser
 from scraper.scrapers.lapolar.parser import LaPolarParser
+from scraper.scrapers.marathon.parser import MarathonParser
 from scraper.scrapers.paris.parser import ParisParser
 from scraper.scrapers.ripley.parser import RipleyParser
 from scraper.scrapers.sparta.parser import SpartaParser
@@ -28,6 +29,7 @@ TIENDAS = [
     pytest.param(HitesParser, "hites", "937898001", 4500, "ROLLY GO", id="hites"),
     pytest.param(HymParser, "hym", "253308", 12990, "H&M", id="hym"),
     pytest.param(LaPolarParser, "lapolar", "60796", 6990, "INTIME", id="lapolar"),
+    pytest.param(MarathonParser, "marathon", "11046455015", 44994, "Nike", id="marathon"),
     pytest.param(SpartaParser, "sparta", "x-61200000TMICROFS2400", 2990, "ZVibes", id="sparta"),
 ]
 
@@ -219,3 +221,59 @@ def test_lapolar_lee_tallas_disponibles_de_microdatos():
 
     assert producto is not None
     assert producto.sizes == ["S", "M", "L"]
+
+
+# ---------- Marathon (30-11-2026) ----------
+
+
+def test_marathon_cambia_el_codigo_de_marca_por_la_marca_real():
+    """
+    El JSON-LD dice "M001". Con eso la clave seria "m001:..." y la misma
+    zapatilla nunca se emparejaria con Falabella o Paris.
+    """
+    p = MarathonParser().parse_product(html_de("marathon"))
+    assert p is not None
+    assert p.brand == "Nike"
+    assert p.price == 44994  # el precio final, no el normal de $74.990
+
+
+def test_marathon_lee_las_tallas_y_descarta_el_codigo_de_color():
+    p = MarathonParser().parse_product(html_de("marathon"))
+    assert p is not None
+    assert "IB2998-004" not in p.sizes
+    assert p.sizes[:3] == ["6", "6.5", "7"]
+
+
+@pytest.mark.parametrize(
+    "url,nombre,esperada",
+    [
+        (
+            "https://www.marathon.cl/marcas/new_balance/x/u-1/12345678.html",
+            "Zapatillas 515",
+            "New Balance",
+        ),
+        (
+            "https://www.marathon.cl/nike-court-vision/dh2987-002/10729280019.html",
+            "Nike Court Vision Low",
+            "Nike",
+        ),
+        (
+            "https://www.marathon.cl/marcas/otras_marcas/x/1/12345678.html",
+            "adidas Grand Court 3.0",
+            "adidas",
+        ),
+        ("https://www.marathon.cl/x/1/12345678.html", "Calcetines tecnicos", "M099"),
+    ],
+)
+def test_marathon_saca_la_marca_de_la_url_o_del_nombre(url, nombre, esperada):
+    assert MarathonParser._marca_real("M099", url, nombre) == esperada
+
+
+def test_el_filtro_de_marathon_deja_solo_fichas():
+    from scraper.scrapers.marathon.scraper import MarathonScraper
+
+    urls = [
+        "https://www.marathon.cl/marcas/nike/nike-zapatillas-court-vision-low/ib2998-004/11046455015.html",
+        "https://www.marathon.cl/hombre/calzado/",
+    ]
+    assert MarathonScraper.urls_de_producto(urls) == urls[:1]

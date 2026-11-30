@@ -34,6 +34,7 @@ from scraper.scrapers.falabella.scraper import FalabellaScraper
 from scraper.scrapers.hites.scraper import HitesScraper
 from scraper.scrapers.hym.scraper import HymScraper
 from scraper.scrapers.lapolar.scraper import LaPolarScraper
+from scraper.scrapers.marathon.scraper import MarathonScraper
 from scraper.scrapers.paris.scraper import ParisScraper
 from scraper.scrapers.ripley.scraper import RipleyScraper
 from scraper.scrapers.sparta.scraper import SpartaScraper
@@ -91,6 +92,7 @@ def construir_servicio(cfg: Settings, repo) -> ScraperService:
         "hites": HitesScraper(http, delay=demora, reintentos=reintentos),
         "hym": HymScraper(http, delay=demora, reintentos=reintentos),
         "lapolar": LaPolarScraper(http, delay=demora, reintentos=reintentos),
+        "marathon": MarathonScraper(http, delay=demora, reintentos=reintentos),
         "sparta": SpartaScraper(http, delay=demora, reintentos=reintentos),
     }
     image_service = None
@@ -216,6 +218,7 @@ def sitemap_de(cfg: Settings, tienda: str) -> str | None:
         "hites": cfg.hites_sitemap,
         "hym": cfg.hym_sitemap,
         "lapolar": cfg.lapolar_sitemap,
+        "marathon": cfg.marathon_sitemap,
         "sparta": cfg.sparta_sitemap,
     }.get(tienda)
 
@@ -228,7 +231,7 @@ def descubrir_urls(cfg: Settings, tienda: str, limite: int, http: HttpClient) ->
     url = sitemap_de(cfg, tienda)
     if not url:
         return []
-    # Paris/Hites/La Polar/Ripley mezclan rubros dentro del sitemap. Leer sólo
+    # Paris/Hites/La Polar/Ripley/Marathon mezclan rubros dentro del sitemap. Leer sólo
     # ``limite * 4`` antes de clasificar hacía que los primeros muebles o
     # electrodomésticos agotaran el cupo y el barrido devolviera cero prendas.
     ventana = max(limite * 200, 1000) if tienda in _FILTRAR_SLUG_VESTIMENTA else limite
@@ -249,13 +252,15 @@ _TIENDAS: dict[str, type[ScraperHttp]] = {
     "hites": HitesScraper,
     "hym": HymScraper,
     "lapolar": LaPolarScraper,
+    "marathon": MarathonScraper,
     "sparta": SpartaScraper,
 }
 
 # Ripley se suma el 30-11-2026: su sitemap de productos trae consolas, hornos y
 # maquillaje mezclados con la ropa (~21% de las URLs son vestimenta). Sin el
 # filtro, un barrido de 250 gastaria ~200 pedidos en fichas que se descartan.
-_FILTRAR_SLUG_VESTIMENTA = {"paris", "hites", "lapolar", "ripley"}
+# Marathon vende ademas raquetas, balones y suplementos (30-11-2026).
+_FILTRAR_SLUG_VESTIMENTA = {"paris", "hites", "lapolar", "ripley", "marathon"}
 
 
 def _solo_fichas(tienda: str, urls: list[str]) -> list[str]:

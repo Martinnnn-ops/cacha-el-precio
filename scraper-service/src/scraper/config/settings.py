@@ -155,6 +155,10 @@ class Settings(BaseSettings):
     # De los tres sub-sitemaps de Sparta, el -1-2 es 99% fichas; el
     # -1-1 es mitad categorias. Medido el 03/09/2026.
     sparta_sitemap: str = "https://sparta.cl/media/sparta/sitemap-1-2.xml"
+    # Marathon (30-11-2026): multimarca deportiva con los mismos modelos que
+    # Falabella, Paris y Hites. Su indice tiene un sitemap de productos y
+    # otro de categorias; se apunta directo al de productos.
+    marathon_sitemap: str = "https://www.marathon.cl/sitemap-Product-SiteMap-ImageMarathonChile.xml"
 
     @property
     def falabella_listing_urls(self) -> list[str]:
