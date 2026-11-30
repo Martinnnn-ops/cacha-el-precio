@@ -39,6 +39,7 @@
 | [034](034-cicd-con-github-actions.md) | CI/CD con GitHub Actions; el front lo publica Cloudflare desde el repo de Panditax | ✅ desde el 27-11 front y backend salen solo de `main` |
 | [035](035-kinesis-precios-capturados.md) | Kinesis `cep-precios`: el scraper escribe y product-service calcula el precio habitual | ✅ aceptado el 24-11 (EFT) |
 | [036](036-monitoreo-prometheus-grafana-loki.md) | Prometheus + Grafana + Loki en el perfil `monitoreo`, `/metrics` en un puerto interno y la EC2 a `t3.medium` | ✅ aceptado el 28-11 (EFT) |
+| [037](037-barrido-enfocado-y-tiendas-en-paralelo.md) | Barrido enfocado en modelos ancla, tiendas en paralelo, clave más fina y `reagrupar-catalogo.py` | ✅ aceptado el 30-11 (EFT) |
 
 Los números que faltan (001–005, 009–012, 017, 027) nunca tuvieron archivo en este repo. Algunos
 se citan en la bitácora o en el archivo (por ejemplo el 010, los esquemas `catalog` y `price` que

@@ -3,15 +3,16 @@
 > **Qué es.** El servicio que visita las tiendas, saca nombre, precio, tallas e imagen de cada
 > prenda, guarda el **historial de precios** y le entrega el catálogo a product-service.
 > **Para quién.** El equipo y quien programe con IA en este módulo.
-> **Última revisión:** 18-11-2026. Absorbe lo que estaba en `README.arquitectura.md` y
+> **Última revisión:** 30-11-2026. Absorbe lo que estaba en `README.arquitectura.md` y
 > `CONVERS.md` (ver el [historial de git](#ver-también)).
 
 > 📍 **En 10 segundos:** Python 3.14 + FastAPI. Un **CLI** (`scrapper barrer <tienda>`) recorre los
-> sitemaps o listados públicos de **8 tiendas**, lee los datos por **JSON-LD y Open Graph** (no por
+> sitemaps o listados públicos de **10 tiendas**, lee los datos por **JSON-LD y Open Graph** (no por
 > CSS), descarta lo que no es ropa o es infantil, sube las imágenes a **S3** como WebP, guarda en
 > PostgreSQL (**esquema `scraper`**, con el historial) y publica cada prenda: por la **cola** del
 > API Gateway (`MODO_PUBLICACION=cola`) o directo por HTTP. Una **API mínima** permite lanzar un
-> barrido sin entrar a la máquina.
+> barrido sin entrar a la máquina. En la EC2 un timer barre cada 3 h **las tiendas en paralelo** y
+> **primero los modelos ancla**, para que haya productos que comparar entre tiendas.
 
 **Leyenda:** ✅ funciona · 🟡 a medias · ⬜ falta · 🔎 por confirmar · 🚫 no se hace
 
@@ -21,7 +22,7 @@
 
 ```mermaid
 flowchart LR
-    T["8 tiendas<br/>sitemaps y listados públicos"] --> SC["scraper<br/>CLI + API :8000"]
+    T["10 tiendas<br/>sitemaps y listados públicos"] --> SC["scraper<br/>CLI + API :8000"]
     SC --> PG[("PostgreSQL<br/>esquema scraper<br/>productos + historial")]
     SC --> S3[("S3<br/>imágenes WebP")]
     SC -->|"MODO_PUBLICACION=cola<br/>token client_credentials"| AG["API Gateway<br/>POST /ingesta"]
@@ -90,6 +91,20 @@ mucho menos que el maquetado. Además evita una trampa: un selector de precio pu
 producto recomendado del carrusel. Lo cubre la prueba
 `test_el_precio_es_el_del_producto_y_no_el_de_un_recomendado`.
 
+### El barrido enfocado y en paralelo (30-11)
+
+Cada tienda tiene miles de productos y el barrido solo alcanza a ver unos cientos. Si cada una
+entrega una muestra al azar, las muestras casi no coinciden y no hay nada que comparar (medido: 1
+producto en dos tiendas de 749). Por eso:
+
+| Qué | Cómo |
+|---|---|
+| **Modelos ancla** primero | `MODELOS_ANCLA` (39 al 30-11). Falabella los busca con su buscador; en los sitemaps, las fichas cuyo slug calza con un ancla van primero. El resto del cupo sigue con el catálogo general |
+| **Tiendas en paralelo** | un candado y una conexión a la base **por tienda**: el ciclo tarda lo de la más lenta (~21 min con 7 tiendas y 500 fichas), y cada tienda sigue recibiendo 1 pedido por segundo |
+| **Reagrupar** lo que ya existía | `tools/reagrupar-catalogo.py`: las ofertas viejas no cambian de producto solas cuando la clave mejora |
+
+La decisión y sus costos están en el [ADR-037](../docs/adr/037-barrido-enfocado-y-tiendas-en-paralelo.md).
+
 ## 4 · Las tiendas
 
 | Tienda | Cómo se extrae | Estado |
@@ -99,8 +114,10 @@ producto recomendado del carrusel. Lo cubre la prueba
 | **Hites** | JSON-LD + disponibilidad | ✅ |
 | **H&M** (`cl.hm.com`) | JSON-LD + variantes de Next.js | ✅ |
 | **La Polar** (sitemap de `abc.cl`) | microdatos schema.org | ✅ |
-| **Sparta** | Open Graph + su bloque de Analytics | ✅ |
-| **Ripley** | JSON-LD dentro de `@graph` | 🟡 parser listo; el sitemap responde 403 al bot |
+| **Sparta** | Open Graph + su bloque de Analytics | 🟡 el parser funciona, pero **fuera del barrido** desde el 27-11: su firewall responde 403 a las IP de AWS |
+| **Marathon** | JSON-LD; la marca viene como código (`M001`) y se saca de la URL `/marcas/…` o del nombre; tallas desde el selector | ✅ desde el 30-11, probada desde la IP de AWS |
+| **Skechers** | sin JSON-LD: nombre e imagen de Open Graph, precio del texto «precio actual $…», SKU desde la URL. Su `og:url` es un dominio interno de Salesforce: el enlace se arma con `www.skechers.cl` | ✅ desde el 30-11 (tienda oficial: compara la marca contra los retailers). Las fichas agotadas no publican precio y se cuentan como «sin producto» |
+| **Ripley** | JSON-LD dentro de `@graph` | 🟡 funciona desde una IP de casa (probado el 30-11), pero **desde AWS su Cloudflare responde 403**: no entra al barrido de la EC2 |
 | **Converse** | JSON-LD | 🚫 parser hecho, pero su `robots.txt` bloquea a todos los bots: no se barre |
 | Zara · Nike | — | 🚫 bloquean al bot identificado; **no se suplanta un navegador** |
 
@@ -140,7 +157,8 @@ producto recomendado del carrusel. Lo cubre la prueba
 | `MODO_PUBLICACION` | `http` (por defecto) o `cola` |
 | `API_GATEWAY_URL_INGESTA` · `COGNITO_DOMINIO` · `COGNITO_SCRAPER_CLIENT_ID` · `COGNITO_SCRAPER_CLIENT_SECRET` · `COGNITO_SCRAPER_SCOPE` | obligatorias con `cola`; si falta una, **no arranca** |
 | `AWS_S3_BUCKET` · `AWS_REGION` | dónde van las imágenes; sin bucket, no se procesan |
-| `FALABELLA_LISTING_CATEGORIES` · `FALABELLA_LISTING_PAGES` | qué listados de Falabella recorrer |
+| `FALABELLA_LISTING_CATEGORIES` · `FALABELLA_LISTING_PAGES` | qué listados de Falabella recorrer (10 categorías × 3 páginas al 30-11) |
+| `MODELOS_ANCLA` | los modelos que se buscan primero en todas las tiendas, separados por coma («nike pacific, puma carina») |
 
 ## 7 · Correr y probar
 

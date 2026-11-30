@@ -24,10 +24,10 @@ cambia su precio y te avisa cuando lo que sigues baja o vuelve.
 Antes del Cyber, el SERNAC ya persiguió a grandes tiendas por inflar el «precio normal»: un
 producto anunciado con 65% de descuento en realidad tenía 30%. Quien compra no tiene cómo darse
 cuenta, porque solo ve el precio de hoy y el que la tienda dice que tenía antes. **Cacha el Precio**
-revisa las ofertas de seis tiendas chilenas, guarda cómo cambia el precio de cada prenda y te deja
+revisa las ofertas de siete tiendas chilenas, guarda cómo cambia el precio de cada prenda y te deja
 comparar contra el precio que **nosotros vimos**, no contra el que dice la tienda.
 
-- **Un catálogo, seis tiendas.** Falabella, Paris, H&M, Hites, La Polar y Sparta en un solo lugar,
+- **Un catálogo, siete tiendas.** Falabella, Paris, Hites, H&M, La Polar, Marathon y Skechers en un solo lugar,
   con filtros por talla, tipo de prenda y presupuesto.
 - **El descuento, con historia.** Cada prenda muestra cómo se movió su precio, para saber si la
   oferta de hoy es de verdad.
@@ -194,7 +194,7 @@ Lo que corre hoy, no lo planificado. Revisado el **28-11-2026**; el detalle vive
 | 🟢 | Sitio | `www.cacha-el-precio.com`, publicado por Cloudflare | [CICD](docs/CICD.md) |
 | 🟡 | API | `api.cacha-el-precio.com`, **solo en las sesiones de trabajo**: la EC2 del Learner Lab no queda prendida | [OPERAR EN AWS](docs/OPERAR-EN-AWS.md) |
 | 🟢 | Login | Google vía Cognito; el panel de admin, por grupo | [ARQUITECTURA §6](docs/ARQUITECTURA.md#6--seguridad-e-identidad) |
-| 🟢 | Catálogo | 6 tiendas en vivo (Ripley y Converse con el parser listo), barrido automático cada 3 h | [scraper](scraper-service/README.md) |
+| 🟢 | Catálogo | 7 tiendas en vivo, barrido automático cada 3 h en paralelo y enfocado en los modelos que venden varias; 2.533 productos, 66 en 2+ tiendas (30-11) | [scraper](scraper-service/README.md) |
 | 🟢 | Ficha | historial real, **precio habitual** y máximo histórico | [ADR-035](docs/adr/035-kinesis-precios-capturados.md) |
 
 ### Lo que corre por dentro

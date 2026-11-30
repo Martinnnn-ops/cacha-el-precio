@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sys
 from pathlib import Path
 
@@ -34,8 +35,10 @@ from scraper.scrapers.falabella.scraper import FalabellaScraper
 from scraper.scrapers.hites.scraper import HitesScraper
 from scraper.scrapers.hym.scraper import HymScraper
 from scraper.scrapers.lapolar.scraper import LaPolarScraper
+from scraper.scrapers.marathon.scraper import MarathonScraper
 from scraper.scrapers.paris.scraper import ParisScraper
 from scraper.scrapers.ripley.scraper import RipleyScraper
+from scraper.scrapers.skechers.scraper import SkechersScraper
 from scraper.scrapers.sparta.scraper import SpartaScraper
 from scraper.services.scraper_service import Scraper, ScraperService
 
@@ -91,6 +94,8 @@ def construir_servicio(cfg: Settings, repo) -> ScraperService:
         "hites": HitesScraper(http, delay=demora, reintentos=reintentos),
         "hym": HymScraper(http, delay=demora, reintentos=reintentos),
         "lapolar": LaPolarScraper(http, delay=demora, reintentos=reintentos),
+        "marathon": MarathonScraper(http, delay=demora, reintentos=reintentos),
+        "skechers": SkechersScraper(http, delay=demora, reintentos=reintentos),
         "sparta": SpartaScraper(http, delay=demora, reintentos=reintentos),
     }
     image_service = None
@@ -216,6 +221,8 @@ def sitemap_de(cfg: Settings, tienda: str) -> str | None:
         "hites": cfg.hites_sitemap,
         "hym": cfg.hym_sitemap,
         "lapolar": cfg.lapolar_sitemap,
+        "marathon": cfg.marathon_sitemap,
+        "skechers": cfg.skechers_sitemap,
         "sparta": cfg.sparta_sitemap,
     }.get(tienda)
 
@@ -223,20 +230,46 @@ def sitemap_de(cfg: Settings, tienda: str) -> str | None:
 def descubrir_urls(cfg: Settings, tienda: str, limite: int, http: HttpClient) -> list[str]:
     """Obtiene las paginas que debe procesar una tienda."""
     if tienda == "falabella":
-        return cfg.falabella_listing_urls[:limite]
+        # Primero las busquedas de los modelos ancla, despues las categorias.
+        return (cfg.falabella_busquedas_ancla + cfg.falabella_listing_urls)[:limite]
 
     url = sitemap_de(cfg, tienda)
     if not url:
         return []
-    # Paris/Hites/La Polar mezclan rubros dentro del sitemap. Leer sólo
+    # Paris/Hites/La Polar/Ripley/Marathon mezclan rubros dentro del sitemap. Leer sólo
     # ``limite * 4`` antes de clasificar hacía que los primeros muebles o
     # electrodomésticos agotaran el cupo y el barrido devolviera cero prendas.
-    ventana = max(limite * 200, 1000) if tienda in _FILTRAR_SLUG_VESTIMENTA else limite
+    # Todas las tiendas leen una ventana grande del sitemap (30-11-2026): las
+    # fichas de los modelos ancla tienen que poder ir primero aunque esten al
+    # final. Es leer un XML mas largo, no pedir mas fichas a la tienda.
+    ventana = max(limite * 200, 1000)
     crudas = leer_sitemap(url, http, max_urls=ventana)
     fichas = _solo_fichas(tienda, crudas)
     if tienda in _FILTRAR_SLUG_VESTIMENTA:
         fichas = [url_ficha for url_ficha in fichas if texto_parece_vestimenta(url_ficha)]
-    return fichas[:limite]
+    return primero_las_anclas(fichas, cfg.anclas)[:limite]
+
+
+def primero_las_anclas(urls: list[str], anclas: list[tuple[str, str]]) -> list[str]:
+    """
+    Reordena las fichas: primero las de un modelo ancla, despues el resto.
+
+    No descarta nada, solo cambia el orden, asi el cupo del barrido se gasta
+    primero en lo que se puede comparar entre tiendas. El orden de cada grupo
+    se mantiene: el mismo sitemap da las mismas fichas en cada barrido, que es
+    lo que le da puntos seguidos al historial.
+    """
+    patrones = [_patron_ancla(modelo) for _, modelo in anclas]
+    ancla = [u for u in urls if any(p.search(u.lower()) for p in patrones)]
+    vistas = set(ancla)
+    return ancla + [u for u in urls if u not in vistas]
+
+
+def _patron_ancla(modelo: str) -> re.Pattern[str]:
+    # "air force 1" -> calza con "air-force-1" en la URL, como palabra entera:
+    # "515" no debe calzar dentro de un SKU como "2000515990".
+    tramo = "-".join(re.escape(t) for t in modelo.split())
+    return re.compile(rf"(?:^|[/_-]){tramo}(?:$|[/_.-])")
 
 
 # Registro unico de tiendas: lo usan tanto el filtro de URLs como el
@@ -249,10 +282,16 @@ _TIENDAS: dict[str, type[ScraperHttp]] = {
     "hites": HitesScraper,
     "hym": HymScraper,
     "lapolar": LaPolarScraper,
+    "marathon": MarathonScraper,
+    "skechers": SkechersScraper,
     "sparta": SpartaScraper,
 }
 
-_FILTRAR_SLUG_VESTIMENTA = {"paris", "hites", "lapolar"}
+# Ripley se suma el 30-11-2026: su sitemap de productos trae consolas, hornos y
+# maquillaje mezclados con la ropa (~21% de las URLs son vestimenta). Sin el
+# filtro, un barrido de 250 gastaria ~200 pedidos en fichas que se descartan.
+# Marathon vende ademas raquetas, balones y suplementos (30-11-2026).
+_FILTRAR_SLUG_VESTIMENTA = {"paris", "hites", "lapolar", "ripley", "marathon"}
 
 
 def _solo_fichas(tienda: str, urls: list[str]) -> list[str]:

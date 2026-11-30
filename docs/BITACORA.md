@@ -1,6 +1,37 @@
 # Bitácora del proyecto
 
-Última actualización: 28-11-2026.
+Última actualización: 30-11-2026.
+
+## 30-11 · Que se compare de verdad entre tiendas — Martín
+
+Rama `feature/mas-tiendas`, desplegada en la EC2 y probada ahí
+([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)).
+
+- **El problema, medido:** de 749 productos, **1** estaba en dos tiendas. No era la clave
+  canónica: cada tienda entregaba una muestra al azar de miles de productos y las muestras casi no
+  coincidían. Los mismos modelos sí estaban en varias tiendas (Grand Court, Court Vision, Carina).
+- **Tiendas:** Falabella, H&M y La Polar entran al timer (probadas desde la IP de la EC2, 0
+  fallos). Se suman **Marathon** (la marca venía como código `M001`: se saca de la URL o del
+  nombre) y **Skechers** (sin JSON-LD: precio del texto accesible, y su `og:url` apunta a un dominio
+  interno de Salesforce). **Ripley** funciona desde una IP de casa pero responde 403 desde AWS: no
+  entra. Bold y Bamers responden 429 al bot desde el primer pedido.
+- **Barrido enfocado:** 39 modelos ancla que se buscan primero; Falabella con su buscador y 10
+  categorías. Cupo de 500 por tienda.
+- **En paralelo:** un candado y una conexión por tienda. El barrido de 6 tiendas pasó de ~100 min a
+  **21 min**, con el mismo pedido por segundo para cada tienda.
+- **Clave más fina** (45 palabras de uso y color) y **`tools/reagrupar-catalogo.py`**, aplicado con
+  respaldo previo (`20261130-043305`): 128 productos absorbidos, sin tocar el historial.
+- **Resultado:** **2.533 productos y 66 en 2+ tiendas.**
+- **Lo que costó:** el barrido enfocado leía solo el principio del sitemap **antes** de ordenar en
+  las tiendas sin filtro de slugs, así que un ancla más abajo nunca entraba (se vio en Skechers). Y
+  `dotnet build --no-restore` fallaba en `MetricasNegocio.cs` por un `restore` viejo del laptop, no
+  por el código.
+- **Correcciones de documentos:** CONTEXTO tenía como deuda abierta «la cola de auditoría no tiene
+  lector» (se cerró el 28-11, PR #64) y «el scraper no corre solo» (PR #62). EL-PROYECTO decía que
+  la clave la arma product-service: la arma el scraper.
+- **Lo que queda:** la ficha **mezcla colores** de un mismo modelo (una oferta por tienda, la más
+  barata, y las tallas de todos los colores juntas). Va en otra rama, del front.
+
 
 ## 28-11 · Prometheus, Grafana y Loki, y la EC2 a `t3.medium` — Martín
 

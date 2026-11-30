@@ -416,8 +416,10 @@ fi
 #
 #    COMO. Le pide al scraper (puerto 8000, solo en 127.0.0.1) un barrido por
 #    tienda. La API responde 202 al tiro y barre en segundo plano; los barridos
-#    se ejecutan de a uno (el scraper los serializa con un lock), asi que
-#    pedir las tres tiendas seguidas no las pisa entre si.
+#    corren EN PARALELO entre tiendas (30-11: un candado y una conexion a la
+#    base por tienda), asi que el ciclo tarda lo de la tienda mas lenta. Cada
+#    tienda sigue recibiendo un pedido por segundo; dos barridos de la misma
+#    tienda van en fila.
 #
 #    Cada 3 h y no menos: una tienda no cambia precios cada hora, y barrer mas
 #    seguido solo carga sus servidores. Igual que el respaldo, va con
@@ -426,6 +428,10 @@ fi
 #
 #    Sparta NO va (27-11): su firewall responde 403 a las IP de AWS y su
 #    robots.txt prohibe los bots en /graphql/ desde el 10-09. Se respeta.
+#
+#    30-11: se suman Falabella, H&M, La Polar, Marathon y Skechers, probadas desde la IP de la
+#    EC2. Ripley NO va: desde AWS su Cloudflare responde 403 (desde una IP
+#    de casa si responde). No se suplanta un navegador para saltarlo.
 #
 #    Las tiendas se pueden cambiar sin redesplegar en
 #    /etc/default/cep-barrido (CEP_BARRIDO_TIENDAS y CEP_BARRIDO_LIMITE).
@@ -438,16 +444,16 @@ set -e
 # Valores por defecto: no se pisan si alguien ya los ajusto en la maquina.
 if [ ! -f /etc/default/cep-barrido ]; then
   cat > /etc/default/cep-barrido <<'VALORES'
-CEP_BARRIDO_TIENDAS="paris hites"
-CEP_BARRIDO_LIMITE=250
+CEP_BARRIDO_TIENDAS="paris hites falabella hym lapolar marathon skechers"
+CEP_BARRIDO_LIMITE=500
 VALORES
 fi
 
 cat > /usr/local/bin/cep-barrido <<'GUION'
 #!/usr/bin/env bash
 set -uo pipefail
-TIENDAS="${CEP_BARRIDO_TIENDAS:-paris hites}"
-LIMITE="${CEP_BARRIDO_LIMITE:-250}"
+TIENDAS="${CEP_BARRIDO_TIENDAS:-paris hites falabella hym lapolar marathon skechers}"
+LIMITE="${CEP_BARRIDO_LIMITE:-500}"
 FALLOS=0
 for T in $TIENDAS; do
   # La salida queda en el journal: journalctl -u cep-barrido
@@ -464,7 +470,7 @@ chmod +x /usr/local/bin/cep-barrido
 
 cat > /etc/systemd/system/cep-barrido.service <<'UNIDAD'
 [Unit]
-Description=Barrido de precios de Cacha el Precio (paris, hites)
+Description=Barrido de precios de Cacha el Precio (tiendas en /etc/default/cep-barrido)
 After=docker.service
 [Service]
 Type=oneshot

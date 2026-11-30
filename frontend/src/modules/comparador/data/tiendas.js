@@ -17,7 +17,7 @@
 // Regla para no repetirlo: si necesitas saber QUÉ tiendas hay, pregúntaselo al
 // catálogo. Si necesitas saber CÓMO se llama una, pregúntale a este archivo.
 
-// Las ocho que el scraper sabe leer (`_TIENDAS` en scraper-service), más las
+// Las diez que el scraper sabe leer (`_TIENDAS` en scraper-service), más las
 // dos que solo existen en los datos de ejemplo.
 export const TIENDAS_CONOCIDAS = {
   converse: { nombre: 'Converse', color: '#111111' },
@@ -25,8 +25,10 @@ export const TIENDAS_CONOCIDAS = {
   hites: { nombre: 'Hites', color: '#d71920' },
   hym: { nombre: 'H&M', color: '#c0392b' },
   lapolar: { nombre: 'La Polar', color: '#e31b23' },
+  marathon: { nombre: 'Marathon', color: '#f26a21' },
   paris: { nombre: 'Paris', color: '#0b5cad' },
   ripley: { nombre: 'Ripley', color: '#6b2d8c' },
+  skechers: { nombre: 'Skechers', color: '#1d4f91' },
   sparta: { nombre: 'Sparta', color: '#e4572e' },
   // Solo en los datos de ejemplo: no hay scraper para ninguna de las dos.
   mango: { nombre: 'Mango', color: '#8a6a2f' },

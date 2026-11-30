@@ -127,3 +127,91 @@ def test_un_barrido_queda_registrado_con_su_correlation_id(cliente, monkeypatch)
 
 def test_un_barrido_desconocido_da_404(cliente):
     assert cliente.get("/barridos/barrido-nada").status_code == 404
+
+
+def _resultado_falso():
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        guardados=1,
+        cambios_de_precio=0,
+        sincronizados=1,
+        productos_descartados=0,
+        urls_fallidas=[],
+        errores_guardado=[],
+        errores_sync=[],
+        errores_imagen=[],
+        sin_producto=[],
+        urls_pedidas=1,
+        imagenes_procesadas=0,
+        segundos=0.0,
+        resumen=lambda: "ok",
+    )
+
+
+def test_dos_tiendas_distintas_barren_al_mismo_tiempo(monkeypatch):
+    """
+    Antes un solo candado ponia TODAS las tiendas en fila (30-11-2026). Si
+    siguieran en fila, la segunda nunca llegaria a la barrera y la primera
+    se quedaria esperando hasta el timeout.
+    """
+    import threading
+
+    from scraper.api import app as api
+
+    barrera = threading.Barrier(2, timeout=5)
+
+    def ejecutar(tienda, urls):
+        barrera.wait()  # solo pasa si las dos estan adentro a la vez
+        return _resultado_falso()
+
+    monkeypatch.setattr(api._servicio, "ejecutar", ejecutar)
+    registros = [{"correlationId": "a"}, {"correlationId": "b"}]
+    monkeypatch.setattr(api, "_registro_barrido", lambda cid: registros[0 if cid == "a" else 1])
+
+    hilos = [
+        threading.Thread(target=api._barrer_con_id, args=("paris", ["u"], "a")),
+        threading.Thread(target=api._barrer_con_id, args=("hites", ["u"], "b")),
+    ]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join(10)
+
+    assert [r["estado"] for r in registros] == ["ok", "ok"]
+
+
+def test_dos_barridos_de_la_misma_tienda_van_en_fila(monkeypatch):
+    """Dos a la vez sobre el mismo sitio le pegarian el doble de pedidos."""
+    import threading
+    import time
+
+    from scraper.api import app as api
+
+    adentro = 0
+    maximo = 0
+    candado = threading.Lock()
+
+    def ejecutar(tienda, urls):
+        nonlocal adentro, maximo
+        with candado:
+            adentro += 1
+            maximo = max(maximo, adentro)
+        time.sleep(0.2)
+        with candado:
+            adentro -= 1
+        return _resultado_falso()
+
+    monkeypatch.setattr(api._servicio, "ejecutar", ejecutar)
+    monkeypatch.setattr(api, "_registro_barrido", lambda cid: {})
+
+    hilos = [
+        threading.Thread(target=api._barrer_con_id, args=("paris", ["u"], cid))
+        for cid in ("a", "b")
+    ]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join(10)
+
+    assert maximo == 1

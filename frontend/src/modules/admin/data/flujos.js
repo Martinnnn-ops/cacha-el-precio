@@ -78,7 +78,7 @@ export const FLUJOS = [
       'Un lector dentro de product-service va sacando esas lecturas, guarda cada una (el gráfico) y actualiza el rango ' +
       'habitual de esa oferta: promedio ± una desviación, con al menos 5 lecturas.',
     pasos: [
-      'El timer cep-barrido le pide al scraper un barrido de Paris y Hites cada 3 horas.',
+      'El timer cep-barrido le pide al scraper un barrido de las 7 tiendas cada 3 horas, en paralelo y empezando por los modelos que venden varias.',
       'Por cada precio, el scraper escribe un registro precio.capturado en el stream cep-precios. La clave de partición es tienda#producto.',
       'El lector de product-service lee el stream por lotes. Si un registro ya lo procesó (mismo eventId), lo salta.',
       'Guarda la lectura en ObservacionesPrecio y suma el precio a EstadisticasPrecio, junto con su marcador del stream, en la misma transacción.',

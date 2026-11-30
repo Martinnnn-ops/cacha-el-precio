@@ -132,7 +132,18 @@ class Settings(BaseSettings):
     # tienda que descargar una ficha por producto.
     falabella_listing_categories: str = (
         "https://www.falabella.com/falabella-cl/category/cat1320010/Poleras-Hombre,"
-        "https://www.falabella.com/falabella-cl/category/cat850068/Zapatillas-Mujer"
+        "https://www.falabella.com/falabella-cl/category/cat850068/Zapatillas-Mujer,"
+        # 30-11-2026: el foco del catalogo es calzado de marca y faltaba el de hombre.
+        "https://www.falabella.com/falabella-cl/category/cat850064/Zapatillas-Hombre,"
+        # 30-11-2026: para que el catalogo crezca. Cada pagina de listado trae
+        # ~48 prendas en UN pedido, la fuente mas rendidora de todas.
+        "https://www.falabella.com/falabella-cl/category/CATG35031/Poleras-Mujer,"
+        "https://www.falabella.com/falabella-cl/category/cat7500027/Polerones-hombre,"
+        "https://www.falabella.com/falabella-cl/category/cat7350055/Polerones-Mujer,"
+        "https://www.falabella.com/falabella-cl/category/cat7450073/Jeans-Hombre,"
+        "https://www.falabella.com/falabella-cl/category/CATG34996/Jeans-Mujer,"
+        "https://www.falabella.com/falabella-cl/category/cat6930355/Zapatillas-deportivas-hombre,"
+        "https://www.falabella.com/falabella-cl/category/cat7500146/Zapatillas-deportivas-mujer"
     )
     falabella_listing_pages: int = Field(default=3, ge=1, le=20)
     # Paris publica 43 sitemaps mezclando marcas, categorias y productos.
@@ -153,6 +164,70 @@ class Settings(BaseSettings):
     # De los tres sub-sitemaps de Sparta, el -1-2 es 99% fichas; el
     # -1-1 es mitad categorias. Medido el 03/09/2026.
     sparta_sitemap: str = "https://sparta.cl/media/sparta/sitemap-1-2.xml"
+    # Marathon (30-11-2026): multimarca deportiva con los mismos modelos que
+    # Falabella, Paris y Hites. Su indice tiene un sitemap de productos y
+    # otro de categorias; se apunta directo al de productos.
+    marathon_sitemap: str = "https://www.marathon.cl/sitemap-Product-SiteMap-ImageMarathonChile.xml"
+    # Skechers (30-11-2026): la tienda oficial, para comparar el precio de la
+    # marca contra el de los retailers. El sitemap 0 de productos trae solo fichas.
+    skechers_sitemap: str = "https://www.skechers.cl/sitemap_0-product.xml"
+
+    # --- barrido enfocado (30-11-2026) ---
+    # Modelos que se venden en varias tiendas. Cada barrido los busca PRIMERO
+    # en todas, y recien despues sigue con el catalogo general. Sin esto cada
+    # tienda entregaba una muestra al azar de miles de productos y las
+    # muestras casi no coincidian: de 749 productos, 1 estaba en dos tiendas.
+    # Se cambia sin redesplegar con MODELOS_ANCLA (separados por coma).
+    modelos_ancla: str = (
+        "adidas grand court,adidas vl court,adidas runfalcon,adidas duramo,"
+        "adidas superstar,adidas samba,adidas campus,"
+        "nike court vision,nike air max,nike air force 1,nike revolution,nike dunk low,"
+        "puma carina,puma smash,puma rebound,puma suede,"
+        "new balance 515,new balance 574,new balance 530,"
+        # 30-11-2026: medidos en los sitemaps, cada uno esta en 2+ tiendas
+        # contando el buscador de Falabella. "blazer" no: calza con la chaqueta.
+        "adidas gazelle,nike pegasus,nike downshifter,nike jordan,puma caven,"
+        "new balance 9060,converse chuck taylor,vans old skool,skechers go walk,"
+        # 30-11-2026: modelos que ya estaban en el catalogo y aparecen en las 4
+        # tiendas grandes (Falabella, Paris, Hites, Marathon). La Pacific entro
+        # al catalogo por una categoria, de casualidad: sin ancla, la mayoria
+        # de sus colores en Falabella quedaba fuera. "Tensaur" no: es de nino.
+        "nike pacific,nike run defy,nike quest,nike precision,"
+        "adidas supernova,adidas predator,adidas galaxy,adidas adizero,"
+        "puma flexfocus,puma king,new balance 1000"
+    )
+
+    @property
+    def anclas(self) -> list[tuple[str, str]]:
+        """(marca, modelo) de cada ancla: "new balance 515" -> ("new balance", "515")."""
+        marcas = (
+            "new balance",
+            "adidas",
+            "nike",
+            "puma",
+            "asics",
+            "reebok",
+            "skechers",
+            "converse",
+            "vans",
+        )
+        pares: list[tuple[str, str]] = []
+        for crudo in self.modelos_ancla.split(","):
+            texto = " ".join(crudo.lower().split())
+            if not texto:
+                continue
+            marca = next((m for m in marcas if texto.startswith(m + " ")), "")
+            pares.append((marca, texto[len(marca) :].strip() if marca else texto))
+        return pares
+
+    @property
+    def falabella_busquedas_ancla(self) -> list[str]:
+        """Una busqueda de Falabella por modelo ancla (su robots.txt la permite)."""
+        return [
+            "https://www.falabella.com/falabella-cl/search?Ntt="
+            + "+".join(f"{marca} {modelo}".split())
+            for marca, modelo in self.anclas
+        ]
 
     @property
     def falabella_listing_urls(self) -> list[str]:

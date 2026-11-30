@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import logging
 from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from threading import Lock
 from typing import Any
@@ -32,6 +34,7 @@ from scraper.domain.clothing import es_vestimenta
 from scraper.infrastructure.http.client import HttpClient
 from scraper.main import construir_repositorio, construir_servicio, descubrir_urls, sitemap_de
 from scraper.observabilidad import con_correlacion, configurar_logs, id_barrido
+from scraper.services.scraper_service import ScraperService
 
 configurar_logs(get_settings().log_level)
 log = logging.getLogger(__name__)
@@ -51,7 +54,40 @@ _servicio = construir_servicio(_cfg, _repo)
 # Ultimo resultado por tienda, para poder consultar como fue el barrido
 # que se lanzo en segundo plano.
 _ultimo: dict[str, dict[str, Any]] = {}
-_barrido_lock = Lock()
+
+# Un candado POR TIENDA (30-11-2026). Antes habia uno solo para todas porque
+# el repositorio PostgreSQL compartia una conexion, y los barridos iban en
+# fila: el ciclo tardaba la SUMA de las tiendas (~100 min con 6 tiendas y 500
+# fichas). Ahora cada barrido abre su propia conexion y las tiendas corren en
+# paralelo: el ciclo tarda lo de la tienda mas lenta (~25 min). Cada tienda
+# sigue recibiendo un pedido por segundo, asi que para ella no cambia nada.
+# Dos barridos de la MISMA tienda si van en fila: si no, le pegariamos el
+# doble a ese sitio.
+_locks_tienda: dict[str, Lock] = {}
+_locks_guardia = Lock()
+
+
+def _lock_de(tienda: str) -> Lock:
+    with _locks_guardia:
+        return _locks_tienda.setdefault(tienda, Lock())
+
+
+@contextmanager
+def _servicio_del_barrido() -> Iterator[ScraperService]:
+    """
+    Con PostgreSQL, un servicio con su propia conexion para este barrido.
+    Sin base (pruebas, desarrollo), el servicio compartido en memoria: ahi no
+    hay conexion que se pueda mezclar entre hilos.
+    """
+    if not _cfg.database_url:
+        yield _servicio
+        return
+    repo = construir_repositorio(_cfg)
+    try:
+        yield construir_servicio(_cfg, repo)
+    finally:
+        repo.cerrar()
+
 
 # Los ultimos barridos con su correlationId y su estado (encolado -> en curso ->
 # ok / error), para la linea de tiempo del panel de admin (PLAN-EFT §3, paso 4).
@@ -105,12 +141,10 @@ def _barrer(tienda: str, urls: list[str], correlation_id: str) -> None:
 def _barrer_con_id(tienda: str, urls: list[str], correlation_id: str) -> None:
     registro = _registro_barrido(correlation_id) or {}
     try:
-        # El repositorio PostgreSQL comparte una conexion. Serializar los
-        # barridos evita mezclar transacciones de dos peticiones simultaneas.
-        with _barrido_lock:
+        with _lock_de(tienda), _servicio_del_barrido() as servicio:
             registro.update(estado="en curso", inicio=_ahora())
             log.info("barrido de %s: empieza con %s URLs", tienda, len(urls))
-            r = _servicio.ejecutar(tienda, urls)
+            r = servicio.ejecutar(tienda, urls)
         registro.update(
             estado="ok",
             fin=_ahora(),
