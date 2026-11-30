@@ -75,7 +75,9 @@
 
 | | Tarea | Toca | Límite |
 |---|---|---|---|
-| 🟢 | **PR `development` → `main`**: el lanzamiento (364 commits). Publica también el front: acordarlo con Panditax y después `MONO_BRANCH: main` en su repo | — | 30-nov |
+| 🟢 | **Correo real (Gmail):** `smtp.env` en `.gitignore` y leído por `desplegar.sh` (hoy cada despliegue vuelve el correo a `log`), contraseña de aplicación de una cuenta del proyecto y prueba ❤️ → «Simular aviso» → el correo llega | `tools/desplegar.sh`, `.gitignore` | 1-dic |
+| 🔎 | ¿Los parsers de las otras tiendas cuentan tallas **agotadas**, como pasaba con Marathon? | `scraper-service/src/scraper/scrapers/` | 1-dic |
+| 🟢 | **PR `development` → `main`**: el lanzamiento (382 commits al 30-11). Publica también el front: acordarlo con Panditax y después `MONO_BRANCH: main` en su repo | — | 1-dic |
 | 🟢 | Video, informes y ensayo de la defensa individual | fuera del repo | 2-dic |
 | ⏸️ | Feed personalizado, rediseño visual completo, Kafka, ventana que rota por los sitemaps | — | después de la EFT |
 

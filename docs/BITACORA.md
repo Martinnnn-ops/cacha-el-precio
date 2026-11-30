@@ -2,6 +2,21 @@
 
 Última actualización: 30-11-2026.
 
+## 30-11 · Cierre de la sesión — Martín
+
+- **PR #68 y #69 mergeados** a `development`: 7 tiendas, barrido enfocado y en paralelo, clave más
+  fina y reagrupar (#68); la ficha por oferta con `allOffers`, nombres de tienda legibles y las
+  tallas de Marathon sin las agotadas (#69). CI verde en los dos.
+- **AWS apagado** con `tf.sh apagar martin` (4 recursos: la EC2, la asociación de la IP, el stream y
+  su alarma; la IP se conserva). Respaldo antes, bajado al laptop: `20261130-054756` (6,1 MB, 0
+  problemas). Se hizo a mano y después `SIN_RESPALDO=1`, porque con el respaldo dentro de `tf.sh`
+  el `ssh` se come el `BORRAR` que llega por stdin.
+- **Skechers** quedó en el catálogo (233 prendas) antes de apagar.
+- **Queda para el 1-12:** correo real (`smtp.env`; hoy cada despliegue lo vuelve a `log`),
+  revisar si otros parsers cuentan tallas agotadas, PR `development` → `main` con Panditax, y la
+  entrega (informes, video, ensayo). En `www` lo nuevo se ve cuando el repo de Panditax copie
+  `development`: su copia programada corre con horas de atraso.
+
 ## 30-11 · Que se compare de verdad entre tiendas — Martín
 
 Rama `feature/mas-tiendas`, desplegada en la EC2 y probada ahí
