@@ -137,3 +137,26 @@ def test_las_anclas_separan_marca_y_modelo(monkeypatch):
         ]
     finally:
         get_settings.cache_clear()
+
+
+def test_una_tienda_sin_filtro_lee_el_sitemap_entero_antes_de_ordenar(monkeypatch):
+    """
+    Antes leia solo las primeras `limite` URLs y recien ahi ponia las anclas
+    primero: un GO Walk al final del sitemap de Skechers nunca entraba.
+    """
+    import scraper.main as cli
+
+    pedidas = {}
+
+    def leer(url, http, max_urls):
+        pedidas["max"] = max_urls
+        return [f"https://www.skechers.cl/x/otra-{i}/1_A.html" for i in range(50)] + [
+            "https://www.skechers.cl/x/zapatillas-go-walk-flex/2_B.html"
+        ]
+
+    monkeypatch.setattr(cli, "leer_sitemap", leer)
+
+    urls = cli.descubrir_urls(get_settings(), "skechers", 1, http=None)
+
+    assert pedidas["max"] >= 1000
+    assert urls == ["https://www.skechers.cl/x/zapatillas-go-walk-flex/2_B.html"]

@@ -19,6 +19,7 @@ from scraper.scrapers.lapolar.parser import LaPolarParser
 from scraper.scrapers.marathon.parser import MarathonParser
 from scraper.scrapers.paris.parser import ParisParser
 from scraper.scrapers.ripley.parser import RipleyParser
+from scraper.scrapers.skechers.parser import SkechersParser
 from scraper.scrapers.sparta.parser import SpartaParser
 
 FIXTURES = Path(__file__).parents[2] / "fixtures"
@@ -30,6 +31,7 @@ TIENDAS = [
     pytest.param(HymParser, "hym", "253308", 12990, "H&M", id="hym"),
     pytest.param(LaPolarParser, "lapolar", "60796", 6990, "INTIME", id="lapolar"),
     pytest.param(MarathonParser, "marathon", "11046455015", 44994, "Nike", id="marathon"),
+    pytest.param(SkechersParser, "skechers", "124836_BBK", 38990, "Skechers", id="skechers"),
     pytest.param(SpartaParser, "sparta", "x-61200000TMICROFS2400", 2990, "ZVibes", id="sparta"),
 ]
 
@@ -277,3 +279,26 @@ def test_el_filtro_de_marathon_deja_solo_fichas():
         "https://www.marathon.cl/hombre/calzado/",
     ]
     assert MarathonScraper.urls_de_producto(urls) == urls[:1]
+
+
+# ---------- Skechers (30-11-2026) ----------
+
+
+def test_skechers_enlaza_a_la_tienda_y_no_al_dominio_interno():
+    """Su og:url apunta a latam-prod-cl.sfdc-...: la oferta llevaria a una pagina rara."""
+    p = SkechersParser().parse_product(html_de("skechers"))
+    assert p is not None
+    assert p.product_url.startswith("https://www.skechers.cl/mujer/calzado/")
+    assert p.product_url.endswith("/124836_BBK.html")
+    assert p.name == "Zapatillas Mujer Slip-Ins GO Walk Flex Grand Entry"
+    assert p.price == 38990  # el actual, no el original de $64.990
+
+
+def test_el_filtro_de_skechers_deja_solo_fichas():
+    from scraper.scrapers.skechers.scraper import SkechersScraper
+
+    urls = [
+        "https://www.skechers.cl/mujer/calzado/zapatillas-urbanas/x/124836_BBK.html",
+        "https://www.skechers.cl/mujer/calzado/",
+    ]
+    assert SkechersScraper.urls_de_producto(urls) == urls[:1]

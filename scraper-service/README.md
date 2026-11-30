@@ -7,7 +7,7 @@
 > `CONVERS.md` (ver el [historial de git](#ver-también)).
 
 > 📍 **En 10 segundos:** Python 3.14 + FastAPI. Un **CLI** (`scrapper barrer <tienda>`) recorre los
-> sitemaps o listados públicos de **9 tiendas**, lee los datos por **JSON-LD y Open Graph** (no por
+> sitemaps o listados públicos de **10 tiendas**, lee los datos por **JSON-LD y Open Graph** (no por
 > CSS), descarta lo que no es ropa o es infantil, sube las imágenes a **S3** como WebP, guarda en
 > PostgreSQL (**esquema `scraper`**, con el historial) y publica cada prenda: por la **cola** del
 > API Gateway (`MODO_PUBLICACION=cola`) o directo por HTTP. Una **API mínima** permite lanzar un
@@ -101,6 +101,7 @@ producto recomendado del carrusel. Lo cubre la prueba
 | **La Polar** (sitemap de `abc.cl`) | microdatos schema.org | ✅ |
 | **Sparta** | Open Graph + su bloque de Analytics | ✅ |
 | **Marathon** | JSON-LD; la marca viene como código (`M001`) y se saca de la URL `/marcas/…` o del nombre; tallas desde el selector | ✅ desde el 30-11, probada desde la IP de AWS |
+| **Skechers** | sin JSON-LD: nombre e imagen de Open Graph, precio del texto «precio actual $…», SKU desde la URL. Su `og:url` es un dominio interno de Salesforce: el enlace se arma con `www.skechers.cl` | ✅ desde el 30-11 (tienda oficial: compara la marca contra los retailers). Las fichas agotadas no publican precio y se cuentan como «sin producto» |
 | **Ripley** | JSON-LD dentro de `@graph` | 🟡 funciona desde una IP de casa (probado el 30-11), pero **desde AWS su Cloudflare responde 403**: no entra al barrido de la EC2 |
 | **Converse** | JSON-LD | 🚫 parser hecho, pero su `robots.txt` bloquea a todos los bots: no se barre |
 | Zara · Nike | — | 🚫 bloquean al bot identificado; **no se suplanta un navegador** |

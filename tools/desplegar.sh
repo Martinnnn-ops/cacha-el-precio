@@ -429,7 +429,7 @@ fi
 #    Sparta NO va (27-11): su firewall responde 403 a las IP de AWS y su
 #    robots.txt prohibe los bots en /graphql/ desde el 10-09. Se respeta.
 #
-#    30-11: se suman Falabella, H&M, La Polar y Marathon, probadas desde la IP de la
+#    30-11: se suman Falabella, H&M, La Polar, Marathon y Skechers, probadas desde la IP de la
 #    EC2. Ripley NO va: desde AWS su Cloudflare responde 403 (desde una IP
 #    de casa si responde). No se suplanta un navegador para saltarlo.
 #
@@ -444,7 +444,7 @@ set -e
 # Valores por defecto: no se pisan si alguien ya los ajusto en la maquina.
 if [ ! -f /etc/default/cep-barrido ]; then
   cat > /etc/default/cep-barrido <<'VALORES'
-CEP_BARRIDO_TIENDAS="paris hites falabella hym lapolar marathon"
+CEP_BARRIDO_TIENDAS="paris hites falabella hym lapolar marathon skechers"
 CEP_BARRIDO_LIMITE=500
 VALORES
 fi
@@ -452,7 +452,7 @@ fi
 cat > /usr/local/bin/cep-barrido <<'GUION'
 #!/usr/bin/env bash
 set -uo pipefail
-TIENDAS="${CEP_BARRIDO_TIENDAS:-paris hites falabella hym lapolar marathon}"
+TIENDAS="${CEP_BARRIDO_TIENDAS:-paris hites falabella hym lapolar marathon skechers}"
 LIMITE="${CEP_BARRIDO_LIMITE:-500}"
 FALLOS=0
 for T in $TIENDAS; do

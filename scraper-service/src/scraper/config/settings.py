@@ -168,6 +168,9 @@ class Settings(BaseSettings):
     # Falabella, Paris y Hites. Su indice tiene un sitemap de productos y
     # otro de categorias; se apunta directo al de productos.
     marathon_sitemap: str = "https://www.marathon.cl/sitemap-Product-SiteMap-ImageMarathonChile.xml"
+    # Skechers (30-11-2026): la tienda oficial, para comparar el precio de la
+    # marca contra el de los retailers. El sitemap 0 de productos trae solo fichas.
+    skechers_sitemap: str = "https://www.skechers.cl/sitemap_0-product.xml"
 
     # --- barrido enfocado (30-11-2026) ---
     # Modelos que se venden en varias tiendas. Cada barrido los busca PRIMERO

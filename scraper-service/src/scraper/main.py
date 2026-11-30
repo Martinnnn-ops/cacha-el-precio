@@ -38,6 +38,7 @@ from scraper.scrapers.lapolar.scraper import LaPolarScraper
 from scraper.scrapers.marathon.scraper import MarathonScraper
 from scraper.scrapers.paris.scraper import ParisScraper
 from scraper.scrapers.ripley.scraper import RipleyScraper
+from scraper.scrapers.skechers.scraper import SkechersScraper
 from scraper.scrapers.sparta.scraper import SpartaScraper
 from scraper.services.scraper_service import Scraper, ScraperService
 
@@ -94,6 +95,7 @@ def construir_servicio(cfg: Settings, repo) -> ScraperService:
         "hym": HymScraper(http, delay=demora, reintentos=reintentos),
         "lapolar": LaPolarScraper(http, delay=demora, reintentos=reintentos),
         "marathon": MarathonScraper(http, delay=demora, reintentos=reintentos),
+        "skechers": SkechersScraper(http, delay=demora, reintentos=reintentos),
         "sparta": SpartaScraper(http, delay=demora, reintentos=reintentos),
     }
     image_service = None
@@ -220,6 +222,7 @@ def sitemap_de(cfg: Settings, tienda: str) -> str | None:
         "hym": cfg.hym_sitemap,
         "lapolar": cfg.lapolar_sitemap,
         "marathon": cfg.marathon_sitemap,
+        "skechers": cfg.skechers_sitemap,
         "sparta": cfg.sparta_sitemap,
     }.get(tienda)
 
@@ -236,7 +239,10 @@ def descubrir_urls(cfg: Settings, tienda: str, limite: int, http: HttpClient) ->
     # Paris/Hites/La Polar/Ripley/Marathon mezclan rubros dentro del sitemap. Leer sólo
     # ``limite * 4`` antes de clasificar hacía que los primeros muebles o
     # electrodomésticos agotaran el cupo y el barrido devolviera cero prendas.
-    ventana = max(limite * 200, 1000) if tienda in _FILTRAR_SLUG_VESTIMENTA else limite
+    # Todas las tiendas leen una ventana grande del sitemap (30-11-2026): las
+    # fichas de los modelos ancla tienen que poder ir primero aunque esten al
+    # final. Es leer un XML mas largo, no pedir mas fichas a la tienda.
+    ventana = max(limite * 200, 1000)
     crudas = leer_sitemap(url, http, max_urls=ventana)
     fichas = _solo_fichas(tienda, crudas)
     if tienda in _FILTRAR_SLUG_VESTIMENTA:
@@ -277,6 +283,7 @@ _TIENDAS: dict[str, type[ScraperHttp]] = {
     "hym": HymScraper,
     "lapolar": LaPolarScraper,
     "marathon": MarathonScraper,
+    "skechers": SkechersScraper,
     "sparta": SpartaScraper,
 }
 

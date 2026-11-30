@@ -267,7 +267,7 @@ Pasa en una cuenta nueva sin respaldo en `respaldos/`. Se llena con el scraper:
 
 ```bash
 ssh -i ~/labsuser.pem ec2-user@$INFRA_IP \
-  'for T in paris hites falabella hym lapolar marathon; do curl -s -X POST "http://127.0.0.1:8000/scrape/$T?limite=250"; done'
+  'for T in paris hites falabella hym lapolar marathon skechers; do curl -s -X POST "http://127.0.0.1:8000/scrape/$T?limite=250"; done'
 ```
 
 Con `desplegar.sh` esto ya corre solo cada 3 h (`sudo systemctl start cep-barrido` lo lanza al tiro; `journalctl -u cep-barrido` muestra qué pidió). El **catálogo se repone solo**; lo que no vuelve es el **historial** de los días sin capturar.
