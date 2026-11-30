@@ -228,7 +228,7 @@ def descubrir_urls(cfg: Settings, tienda: str, limite: int, http: HttpClient) ->
     url = sitemap_de(cfg, tienda)
     if not url:
         return []
-    # Paris/Hites/La Polar mezclan rubros dentro del sitemap. Leer sólo
+    # Paris/Hites/La Polar/Ripley mezclan rubros dentro del sitemap. Leer sólo
     # ``limite * 4`` antes de clasificar hacía que los primeros muebles o
     # electrodomésticos agotaran el cupo y el barrido devolviera cero prendas.
     ventana = max(limite * 200, 1000) if tienda in _FILTRAR_SLUG_VESTIMENTA else limite
@@ -252,7 +252,10 @@ _TIENDAS: dict[str, type[ScraperHttp]] = {
     "sparta": SpartaScraper,
 }
 
-_FILTRAR_SLUG_VESTIMENTA = {"paris", "hites", "lapolar"}
+# Ripley se suma el 30-11-2026: su sitemap de productos trae consolas, hornos y
+# maquillaje mezclados con la ropa (~21% de las URLs son vestimenta). Sin el
+# filtro, un barrido de 250 gastaria ~200 pedidos en fichas que se descartan.
+_FILTRAR_SLUG_VESTIMENTA = {"paris", "hites", "lapolar", "ripley"}
 
 
 def _solo_fichas(tienda: str, urls: list[str]) -> list[str]:

@@ -132,7 +132,9 @@ class Settings(BaseSettings):
     # tienda que descargar una ficha por producto.
     falabella_listing_categories: str = (
         "https://www.falabella.com/falabella-cl/category/cat1320010/Poleras-Hombre,"
-        "https://www.falabella.com/falabella-cl/category/cat850068/Zapatillas-Mujer"
+        "https://www.falabella.com/falabella-cl/category/cat850068/Zapatillas-Mujer,"
+        # 30-11-2026: el foco del catalogo es calzado de marca y faltaba el de hombre.
+        "https://www.falabella.com/falabella-cl/category/cat850064/Zapatillas-Hombre"
     )
     falabella_listing_pages: int = Field(default=3, ge=1, le=20)
     # Paris publica 43 sitemaps mezclando marcas, categorias y productos.

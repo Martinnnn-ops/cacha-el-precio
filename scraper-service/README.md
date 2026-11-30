@@ -100,7 +100,7 @@ producto recomendado del carrusel. Lo cubre la prueba
 | **H&M** (`cl.hm.com`) | JSON-LD + variantes de Next.js | ✅ |
 | **La Polar** (sitemap de `abc.cl`) | microdatos schema.org | ✅ |
 | **Sparta** | Open Graph + su bloque de Analytics | ✅ |
-| **Ripley** | JSON-LD dentro de `@graph` | 🟡 parser listo; el sitemap responde 403 al bot |
+| **Ripley** | JSON-LD dentro de `@graph` | 🟡 funciona desde una IP de casa (probado el 30-11), pero **desde AWS su Cloudflare responde 403**: no entra al barrido de la EC2 |
 | **Converse** | JSON-LD | 🚫 parser hecho, pero su `robots.txt` bloquea a todos los bots: no se barre |
 | Zara · Nike | — | 🚫 bloquean al bot identificado; **no se suplanta un navegador** |
 

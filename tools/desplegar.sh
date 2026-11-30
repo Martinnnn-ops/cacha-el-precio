@@ -427,6 +427,10 @@ fi
 #    Sparta NO va (27-11): su firewall responde 403 a las IP de AWS y su
 #    robots.txt prohibe los bots en /graphql/ desde el 10-09. Se respeta.
 #
+#    30-11: se suman Falabella, H&M y La Polar, probadas desde la IP de la
+#    EC2. Ripley NO va: desde AWS su Cloudflare responde 403 (desde una IP
+#    de casa si responde). No se suplanta un navegador para saltarlo.
+#
 #    Las tiendas se pueden cambiar sin redesplegar en
 #    /etc/default/cep-barrido (CEP_BARRIDO_TIENDAS y CEP_BARRIDO_LIMITE).
 # ---------------------------------------------------------------------------
@@ -438,7 +442,7 @@ set -e
 # Valores por defecto: no se pisan si alguien ya los ajusto en la maquina.
 if [ ! -f /etc/default/cep-barrido ]; then
   cat > /etc/default/cep-barrido <<'VALORES'
-CEP_BARRIDO_TIENDAS="paris hites"
+CEP_BARRIDO_TIENDAS="paris hites falabella hym lapolar"
 CEP_BARRIDO_LIMITE=250
 VALORES
 fi
@@ -446,7 +450,7 @@ fi
 cat > /usr/local/bin/cep-barrido <<'GUION'
 #!/usr/bin/env bash
 set -uo pipefail
-TIENDAS="${CEP_BARRIDO_TIENDAS:-paris hites}"
+TIENDAS="${CEP_BARRIDO_TIENDAS:-paris hites falabella hym lapolar}"
 LIMITE="${CEP_BARRIDO_LIMITE:-250}"
 FALLOS=0
 for T in $TIENDAS; do
@@ -464,7 +468,7 @@ chmod +x /usr/local/bin/cep-barrido
 
 cat > /etc/systemd/system/cep-barrido.service <<'UNIDAD'
 [Unit]
-Description=Barrido de precios de Cacha el Precio (paris, hites)
+Description=Barrido de precios de Cacha el Precio (tiendas en /etc/default/cep-barrido)
 After=docker.service
 [Service]
 Type=oneshot

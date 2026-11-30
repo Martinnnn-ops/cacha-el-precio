@@ -64,3 +64,23 @@ def test_falabella_descubre_listados_en_lugar_de_fichas(sin_base, capsys):
     assert len(urls) == 2
     assert all("/category/" in url for url in urls)
     assert urls[1].endswith("?page=2")
+
+
+def test_ripley_filtra_el_sitemap_antes_de_descargar_fichas(monkeypatch):
+    """
+    El sitemap de Ripley mezcla rubros (30-11-2026). Solo deben quedar las
+    fichas que parecen ropa, sin gastar un pedido en la consola o el horno.
+    """
+    import scraper.main as cli
+
+    mezcla = [
+        "https://simple.ripley.cl/control-ps5-dualsense-sony-blanco-2000380632868p",
+        "https://simple.ripley.cl/zapatillas-hombre-adidas-running-negro-duramo-rc2-2000406409689",
+        "https://simple.ripley.cl/horno-electrico-thomas-th-62i-2000379431212p",
+        "https://simple.ripley.cl/polera-mujer-nike-sportswear-2000400000000p",
+    ]
+    monkeypatch.setattr(cli, "leer_sitemap", lambda url, http, max_urls: mezcla)
+
+    urls = cli.descubrir_urls(get_settings(), "ripley", 10, http=None)
+
+    assert urls == [mezcla[1], mezcla[3]]
