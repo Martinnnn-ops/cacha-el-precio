@@ -7,9 +7,11 @@
 #   · bajar la EC2 (encendido = false) se hace con tools/tf.sh apagar, que respalda antes.
 
 locals {
-  nombre  = "cacha-el-precio"
-  cuenta  = data.aws_caller_identity.yo.account_id
-  puertos = toset(["22", "80", "443", "8080"])
+  nombre = "cacha-el-precio"
+  cuenta = data.aws_caller_identity.yo.account_id
+  # 80/443 (Caddy) y 8080 (borde del API Gateway) son publicos a proposito.
+  # El 22 (SSH) va en una regla aparte, restringido por var.cidr_ssh.
+  puertos_publicos = toset(["80", "443", "8080"])
 
   # La IP se reserva mientras la maquina este encendida, o siempre si conservar_ip.
   con_ip = var.encendido || var.conservar_ip
@@ -35,8 +37,11 @@ data "aws_iam_instance_profile" "lab" {
 }
 
 # ── 1. Grupo de seguridad ─────────────────────────────────────────────────────
-# 22 para entrar, 80 y 443 para Caddy, y 8080 para que el API Gateway entre sin
-# pasar por el dominio (las cuentas sin dominio no tienen otra puerta).
+# 80 y 443 para Caddy, y 8080 para que el API Gateway entre sin pasar por el
+# dominio (las cuentas sin dominio no tienen otra puerta). El 22 (SSH) va en una
+# regla aparte: el 8080 lo protege el encabezado secreto del borde, pero al 22
+# solo lo cubre la llave, asi que se restringe por var.cidr_ssh en vez de dejarlo
+# abierto a todo internet.
 resource "aws_security_group" "app" {
   name = "${local.nombre}-sg"
   # Cambiar la descripcion obliga a recrear el grupo: se deja igual a la del script.
@@ -45,13 +50,25 @@ resource "aws_security_group" "app" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "entrada" {
-  for_each = local.puertos
+  for_each = local.puertos_publicos
 
   security_group_id = aws_security_group.app.id
   ip_protocol       = "tcp"
   from_port         = tonumber(each.key)
   to_port           = tonumber(each.key)
   cidr_ipv4         = "0.0.0.0/0"
+}
+
+# SSH restringido. Por defecto queda abierto (0.0.0.0/0) para no bloquear un
+# despliegue si no se configura, pero se recomienda fijar cidr_ssh a la IP del
+# equipo (/32) en el .tfvars. Con LabInstanceProfile igual se entra por SSM
+# Session Manager sin abrir el 22.
+resource "aws_vpc_security_group_ingress_rule" "ssh" {
+  security_group_id = aws_security_group.app.id
+  ip_protocol       = "tcp"
+  from_port         = 22
+  to_port           = 22
+  cidr_ipv4         = var.cidr_ssh
 }
 
 resource "aws_vpc_security_group_egress_rule" "salida" {

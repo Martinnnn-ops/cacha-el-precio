@@ -35,6 +35,17 @@ variable "tipo_instancia" {
   default     = "t3.small"
 }
 
+variable "cidr_ssh" {
+  description = "CIDR permitido para SSH (puerto 22). Por defecto abierto para no romper un despliegue, pero conviene fijar la IP del equipo (p. ej. \"200.1.2.3/32\") en el .tfvars. Ver Pentest-Cacha-el-Precio y el informe tecnico."
+  type        = string
+  default     = "0.0.0.0/0"
+
+  validation {
+    condition     = can(cidrhost(var.cidr_ssh, 0))
+    error_message = "cidr_ssh tiene que ser un CIDR valido, por ejemplo 200.1.2.3/32 o 0.0.0.0/0."
+  }
+}
+
 variable "disco_gb" {
   description = "Disco raiz de la EC2, en GB. Con los 8 GB de la AMI el disco llego al 96% al compilar las imagenes."
   type        = number
