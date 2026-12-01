@@ -59,16 +59,25 @@ resource "aws_vpc_security_group_ingress_rule" "entrada" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-# SSH restringido. Por defecto queda abierto (0.0.0.0/0) para no bloquear un
-# despliegue si no se configura, pero se recomienda fijar cidr_ssh a la IP del
-# equipo (/32) en el .tfvars. Con LabInstanceProfile igual se entra por SSM
-# Session Manager sin abrir el 22.
+# SSH restringido por var.cidr_ssh. OJO: queda en 0.0.0.0/0 a proposito.
+# El CD (cd.yml) entra por SSH desde runners de GitHub, que no tienen IP fija
+# (ADR-034). Si se fija una IP aqui, el CD no puede entrar, cree que AWS esta
+# apagado y termina en verde SIN desplegar. Fijarla recien cuando el CD
+# despliegue sin SSH (OIDC + SSM) o abra el 22 solo mientras despliega.
 resource "aws_vpc_security_group_ingress_rule" "ssh" {
   security_group_id = aws_security_group.app.id
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
   cidr_ipv4         = var.cidr_ssh
+}
+
+# Esta regla antes se llamaba entrada["22"]. Sin este bloque, Terraform borra la
+# vieja y crea la nueva en paralelo, y si crea primero AWS rechaza la regla
+# repetida (InvalidPermission.Duplicate). Con el, solo se renombra en el estado.
+moved {
+  from = aws_vpc_security_group_ingress_rule.entrada["22"]
+  to   = aws_vpc_security_group_ingress_rule.ssh
 }
 
 resource "aws_vpc_security_group_egress_rule" "salida" {

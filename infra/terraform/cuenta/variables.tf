@@ -36,7 +36,7 @@ variable "tipo_instancia" {
 }
 
 variable "cidr_ssh" {
-  description = "CIDR permitido para SSH (puerto 22). Por defecto abierto para no romper un despliegue, pero conviene fijar la IP del equipo (p. ej. \"200.1.2.3/32\") en el .tfvars. Ver Pentest-Cacha-el-Precio y el informe tecnico."
+  description = "CIDR permitido para SSH (puerto 22). Queda en 0.0.0.0/0: el CD entra por SSH desde runners de GitHub sin IP fija, asi que fijar una IP (p. ej. \"200.1.2.3/32\") rompe el despliegue en silencio. No cambiarla hasta que el CD despliegue sin SSH (ver base.tf y ADR-034)."
   type        = string
   default     = "0.0.0.0/0"
 
