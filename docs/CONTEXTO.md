@@ -3,7 +3,7 @@
 > **Qué es.** El estado actual del proyecto en una página: qué corre, qué está decidido, qué está
 > abierto y dónde leer cada cosa. Es lo primero que lee quien llega nuevo, persona o IA.
 > **Para quién.** Quien empieza una sesión de trabajo, y los agentes de IA (lo pide `AGENTS.md`).
-> **Última revisión:** 30-11-2026. **Se actualiza en el mismo PR** que cambia algo de lo que dice.
+> **Última revisión:** 01-12-2026. **Se actualiza en el mismo PR** que cambia algo de lo que dice.
 
 > 📍 **En 10 segundos:** Cacha el Precio compara precios de ropa y calzado entre 7 tiendas
 > chilenas. Ya pasaron el EP1, el EP2 y el EP3; **lo que sigue es la EFT, el miércoles 2-dic a las
@@ -82,7 +82,7 @@ cerrarlo, se borra de aquí y se anota en la [bitácora](BITACORA.md).
 | 🟡 | El scraper guarda **un precio**, no tres | la ficha no muestra el tachado |
 | 🟡 | Ripley responde **403 desde las IP de AWS** (desde una IP de casa, no) | su parser existe, pero no entra al barrido |
 | 🟡 | Secretos en `.env` en la EC2, sin gestor de secretos | calidad; no entra en la EFT |
-| 🟠 | **Puerto 22 abierto a todo internet** para el CD (solo con llave) | en una cuenta real sería OIDC + SSM; hay que saber defenderlo ([ADR-034](adr/034-cicd-con-github-actions.md)) |
+| 🟠 | **Puerto 22 abierto a todo internet** para el CD (solo con llave) | ya tiene su propia regla (`cidr_ssh`, PR #70), pero **no se fija** hasta que el CD despliegue sin SSH: los runners no tienen IP fija y el CD fallaría en verde. En una cuenta real sería OIDC + SSM; hay que saber defenderlo ([ADR-034](adr/034-cicd-con-github-actions.md)) |
 | 🟡 | El repo del frontend no revisa el bundle | un build sin las variables de Cognito llega a `www` igual ([ADR-034](adr/034-cicd-con-github-actions.md)) |
 | 🟡 | La CSP de `_headers` está en *Report-Only* | falta revisar la consola y pasarla a modo real |
 | 🟢 | El token de Cloudflare no tiene vencimiento | rotarlo después del 2-dic |
