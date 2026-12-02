@@ -90,7 +90,9 @@ const otras = computed(() =>
         <span class="habitual__sello">
           <span class="habitual__punto" aria-hidden="true" />{{ veredicto.titulo }}
         </span>
-        <span class="muted habitual__frase">{{ veredicto.frase }}</span>
+        <!-- Con la tienda (02-12): el veredicto es de UNA oferta, y sin nombrarla
+             «Precio normal» chocaba con el «Mínimo histórico» de la más barata. -->
+        <span class="muted habitual__frase">En {{ nombreTienda(referencia.tienda) }}: {{ veredicto.frase.charAt(0).toLowerCase() + veredicto.frase.slice(1) }}</span>
       </div>
 
       <div
@@ -104,7 +106,7 @@ const otras = computed(() =>
           :style="{ left: `${barra.izq}%`, width: `${barra.ancho}%`, '--color': colorTienda(referencia.tienda) }"
         />
         <span class="barra__hoy" :style="{ left: `${barra.hoy}%` }">
-          <b class="mono">Hoy {{ formatearPrecio(referencia.precio) }}</b>
+          <b class="mono">Hoy en {{ nombreTienda(referencia.tienda) }} {{ formatearPrecio(referencia.precio) }}</b>
         </span>
       </div>
 

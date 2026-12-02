@@ -30,8 +30,31 @@ const CONDICIONES = {
   outlet: { texto: 'Outlet', tono: 'aviso' },
 }
 
+// Falabella publica una oferta por variante de la MISMA página: la misma
+// zapatilla salía 2 o 3 veces con el mismo enlace (02-12). Se juntan en una,
+// con la suma de sus tallas, el precio más bajo y en stock si alguna lo está.
+const unicas = computed(() => {
+  const porUrl = new Map()
+  const sueltas = []
+  for (const o of props.ofertas) {
+    if (!o.url) {
+      sueltas.push(o)
+      continue
+    }
+    const ya = porUrl.get(o.url)
+    if (!ya) {
+      porUrl.set(o.url, { ...o, tallas: [...(o.tallas ?? [])] })
+      continue
+    }
+    for (const t of o.tallas ?? []) if (!ya.tallas.includes(t)) ya.tallas.push(t)
+    if (o.stock && (!ya.stock || o.precio < ya.precio)) Object.assign(ya, { ...o, tallas: ya.tallas })
+    else if (!ya.stock && !o.stock && o.precio < ya.precio) ya.precio = o.precio
+  }
+  return [...porUrl.values(), ...sueltas]
+})
+
 const listadas = computed(() => {
-  const copia = [...props.ofertas]
+  const copia = [...unicas.value]
 
   return copia.sort((a, b) => {
     // Lo que no se puede comprar va al final, se ordene por lo que se ordene:
@@ -46,15 +69,36 @@ const listadas = computed(() => {
   })
 })
 
-// Un modelo puede traer 20+ ofertas (una por color y tienda). En la columna de
-// la derecha eso estiraba la ficha y dejaba un hueco al lado (02-12): se ven
-// las más baratas y el resto a un clic. Las agotadas van al final igual.
+// Una fila por TIENDA (02-12). Un modelo puede traer 60+ ofertas, casi todas
+// colores de una misma tienda, y tapaban a las otras: lo que se compara aquí
+// son tiendas. Cada fila muestra la opción más conveniente de esa tienda (la
+// primera de `listadas`, que ya pone lo que tiene stock primero) y el resto de
+// sus colores se despliega debajo.
+const grupos = computed(() => {
+  const porTienda = new Map()
+  for (const o of listadas.value) {
+    if (!porTienda.has(o.tienda)) porTienda.set(o.tienda, { oferta: o, otras: [] })
+    else porTienda.get(o.tienda).otras.push(o)
+  }
+  return [...porTienda.values()]
+})
+
 const VISIBLES = 5
 const todas = ref(false)
 const mostradas = computed(() =>
-  todas.value ? listadas.value : listadas.value.slice(0, VISIBLES),
+  todas.value ? grupos.value : grupos.value.slice(0, VISIBLES),
 )
-const ocultas = computed(() => listadas.value.length - VISIBLES)
+const ocultas = computed(() => grupos.value.length - VISIBLES)
+
+// Las tiendas con los colores desplegados.
+const abiertas = ref(new Set())
+function alternar(tienda) {
+  const s = new Set(abiertas.value)
+  if (s.has(tienda)) s.delete(tienda)
+  else s.add(tienda)
+  abiertas.value = s
+}
+const desde = (otras) => Math.min(...otras.map((o) => o.precio))
 
 const masBarata = computed(() => listadas.value.find((o) => o.stock) ?? null)
 
@@ -64,7 +108,7 @@ const masBarata = computed(() => listadas.value.find((o) => o.stock) ?? null)
 // y no se compara una roja contra una negra sin notarlo. Con una sola foto
 // (o ninguna) la miniatura no aporta y se omite.
 const conFotos = computed(
-  () => new Set(props.ofertas.map((o) => o.imagen).filter(Boolean)).size > 1,
+  () => new Set(unicas.value.map((o) => o.imagen).filter(Boolean)).size > 1,
 )
 
 function esLaMasBarata(oferta) {
@@ -96,8 +140,8 @@ function condicionDe(oferta) {
 
     <ul class="tiendas__lista">
       <li
-        v-for="(oferta, indice) in mostradas"
-        :key="oferta.id ?? oferta.codigo ?? `${oferta.tienda}-${indice}`"
+        v-for="{ oferta, otras } in mostradas"
+        :key="oferta.tienda"
         class="oferta"
         :class="{
           'oferta--mejor': comparando && esLaMasBarata(oferta),
@@ -176,6 +220,48 @@ function condicionDe(oferta) {
             La tienda no informó las tallas.
           </span>
         </div>
+
+        <!-- Los demás colores de esta tienda, a un clic. -->
+        <div v-if="otras.length" class="oferta__otras">
+          <button
+            type="button"
+            class="otras__boton mono"
+            :aria-expanded="abiertas.has(oferta.tienda)"
+            @click="alternar(oferta.tienda)"
+          >
+            {{ abiertas.has(oferta.tienda) ? 'Ocultar' : `+${otras.length}` }}
+            {{ otras.length === 1 ? 'opción más' : 'opciones más' }} en {{ nombreTienda(oferta.tienda) }}
+            <template v-if="!abiertas.has(oferta.tienda)">· desde {{ formatearPrecio(desde(otras)) }}</template>
+          </button>
+
+          <ul v-if="abiertas.has(oferta.tienda)" class="otras__lista">
+            <li v-for="(o, i) in otras" :key="o.url ?? i" class="otra" :class="{ 'otra--agotada': !o.stock }">
+              <img
+                v-if="o.imagen"
+                :src="o.imagen"
+                :alt="`Otro color en ${nombreTienda(o.tienda)}`"
+                class="otra__foto"
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="otra__datos">
+                <strong class="otra__monto">{{ formatearPrecio(o.precio) }}</strong>
+                <span class="mono otra__tallas">
+                  {{ o.tallas?.length ? `Tallas ${o.tallas.join(' · ')}` : 'Sin tallas informadas' }}
+                </span>
+              </span>
+              <span v-if="!o.stock" class="mono oferta__sinstock">Agotado</span>
+              <a
+                v-else
+                :href="o.url"
+                target="_blank"
+                rel="sponsored noopener noreferrer"
+                class="otra__ir mono"
+                :aria-label="`Ver este color en ${nombreTienda(o.tienda)} (abre en otra pestaña)`"
+              >Ver ↗</a>
+            </li>
+          </ul>
+        </div>
       </li>
     </ul>
 
@@ -186,7 +272,7 @@ function condicionDe(oferta) {
       :aria-expanded="todas"
       @click="todas = !todas"
     >
-      {{ todas ? 'Ver menos' : `Ver las ${listadas.length} ofertas (${ocultas} más)` }}
+      {{ todas ? 'Ver menos' : `Ver las ${grupos.length} tiendas (${ocultas} más)` }}
     </button>
     <p v-if="listadas.length === 0" class="muted tiendas__vacio">
       Ninguna tienda la tiene publicada ahora mismo.
@@ -427,4 +513,74 @@ function condicionDe(oferta) {
 }
 .tiendas__mas:hover { background: var(--cep-sunken); }
 .tiendas__mas:focus-visible { outline: 2px solid var(--cep-accent); outline-offset: 2px; }
+.oferta__otras {
+  grid-column: 1 / -1;
+  border-top: 1px dashed var(--cep-line);
+  padding-top: var(--cep-sp-2);
+}
+.otras__boton {
+  padding: 0;
+  font: inherit;
+  font-size: var(--cep-fs-sm);
+  color: var(--cep-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.otras__boton:focus-visible { outline: 2px solid var(--cep-accent); outline-offset: 2px; }
+.otras__lista {
+  list-style: none;
+  margin: var(--cep-sp-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--cep-sp-1);
+  max-height: 22rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.otra {
+  display: flex;
+  align-items: center;
+  gap: var(--cep-sp-3);
+  padding: var(--cep-sp-1) var(--cep-sp-2);
+  border-radius: var(--cep-r-md);
+}
+.otra:hover { background: var(--cep-sunken); }
+.otra--agotada { opacity: 0.6; }
+.otra__foto {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--cep-line);
+  border-radius: var(--cep-r-sm);
+}
+.otra__datos {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.otra__monto { font-size: var(--cep-fs-md); }
+.otra__tallas {
+  font-size: var(--cep-fs-xs);
+  color: var(--cep-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.otra__ir {
+  flex: none;
+  font-size: var(--cep-fs-sm);
+  color: var(--cep-ink);
+  font-weight: 600;
+  text-decoration: none;
+  padding: var(--cep-sp-1) var(--cep-sp-2);
+  border: 1px solid var(--cep-line-fuerte);
+  border-radius: var(--cep-r-md);
+}
+.otra__ir:hover { background: var(--cep-ink); color: var(--cep-surface); }
+.otra__ir:focus-visible { outline: 2px solid var(--cep-accent); outline-offset: 2px; }
 </style>
