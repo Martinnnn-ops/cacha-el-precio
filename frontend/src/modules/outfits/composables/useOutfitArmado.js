@@ -2,6 +2,7 @@ import { computed } from 'vue'
 
 import { useComparadorStore } from '@/modules/comparador/store/comparador.store'
 import { IDS_PARTES, parteDeProducto } from '@/modules/outfits/data/partes'
+import { sirveParaEstilo } from '@/modules/outfits/data/estilo'
 import { precioMasBajo } from '@/shared/utils/precios'
 
 // Rellena una plantilla con prendas reales del catálogo.
@@ -13,7 +14,7 @@ export function useOutfitArmado() {
   const catalogo = useComparadorStore()
 
   // La prenda más barata de una parte, opcionalmente acotada a unas categorías.
-  function masBarataDe(parte, categorias) {
+  function masBarataDe(parte, categorias, estilo) {
     const candidatas = catalogo.productos.filter((p) => {
       if (parteDeProducto(p) !== parte) return false
 
@@ -31,8 +32,15 @@ export function useOutfitArmado() {
 
     if (conPrecio.length === 0) return null
 
-    return conPrecio.sort((a, b) => a.oferta.precio - b.oferta.precio)[0]
-      .producto
+    // Primero las que pegan con el estilo del outfit (oficina = formal, etc.); si
+    // ninguna pega, se cae a todas: mejor una prenda aunque no sea ideal que
+    // dejar la ranura vacía.
+    const delEstilo = estilo
+      ? conPrecio.filter(({ producto }) => sirveParaEstilo(producto, estilo))
+      : conPrecio
+    const pool = delEstilo.length ? delEstilo : conPrecio
+
+    return pool.sort((a, b) => a.oferta.precio - b.oferta.precio)[0].producto
   }
 
   /** Plantilla automática → ids por parte. */
@@ -47,7 +55,7 @@ export function useOutfitArmado() {
       // nombra ninguna ("Lo más barato") coge de todas.
       if (especifica && !categorias) return
 
-      const producto = masBarataDe(parte, categorias)
+      const producto = masBarataDe(parte, categorias, plantilla.estilo)
 
       if (producto) prendas[parte] = producto.id
     })

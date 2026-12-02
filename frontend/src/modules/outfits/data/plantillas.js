@@ -20,9 +20,10 @@ export const AUTOMATICAS = [
     id: 'oficina',
     nombre: 'Para la oficina',
     descripcion: 'Camisa, pantalón y zapatos. Sobrio y sin gastar de más.',
+    // Evita que una ranura se llene con jeans o un chaleco acolchado.
+    estilo: 'formal',
     porParte: {
       'torso-base': ['Camisas'],
-      'torso-intermedia': ['Chalecos'],
       piernas: ['Pantalones'],
       calzado: ['Zapatos'],
     },
@@ -31,6 +32,7 @@ export const AUTOMATICAS = [
     id: 'finde',
     nombre: 'Fin de semana',
     descripcion: 'Polera, jeans y zapatillas. El uniforme de no hacer nada.',
+    estilo: 'casual',
     porParte: {
       cabeza: ['Jockeys', 'Gorros'],
       'torso-base': ['Poleras'],

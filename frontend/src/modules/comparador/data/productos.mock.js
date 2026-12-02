@@ -117,6 +117,60 @@ export const PRODUCTOS_MOCK = [
     ],
   },
   {
+    id: '14',
+    descripcion:
+      'Pantalón de vestir de corte recto, en una tela de poliéster con viscosa que cae plana y no brilla bajo la luz de la oficina. Aguanta el día sin arrugarse de más y combina con camisa o, cuando la ocasión baja de tono, con una polera. Tiro medio y pretina con pasadores anchos para cinturón.',
+    codigo: 'PV-RCT-14',
+    specs: [
+      {
+        'grupo': 'Tejido y corte',
+        'filas': {
+          'Material': '70 % poliéster, 28 % viscosa, 2 % elastano',
+          'Tiro': 'Medio',
+          'Corte': 'Recto',
+          'Cierre': 'Gancho y cremallera'
+        }
+      },
+      {
+        'grupo': 'Uso',
+        'filas': {
+          'Terreno': 'Oficina, formal',
+          'Caída': 'Plana, sin brillo'
+        }
+      }
+    ],
+    destacadas: [
+      'Cae plano y no brilla bajo luz de oficina',
+      'Aguanta el día sin arrugarse de más',
+      'Combina con camisa o con polera'
+    ],
+    pros: [
+      'Tela que no se arruga con facilidad',
+      'Corte recto que favorece a casi todas las siluetas',
+    ],
+    contras: [
+      'La viscosa pide un lavado cuidadoso',
+      'Demasiado abrigado para el verano',
+    ],
+    agregadoHace: 6,
+    vistas: 4100,
+    nombre: 'Pantalón de vestir recto',
+    marca: 'Paris',
+    categoria: 'Pantalones',
+    imagen: null,
+    precios: [
+      { tienda: 'paris', precio: 24990, precioLista: 32990, stock: true, url: 'https://www.paris.cl/p/14', medioPago: 'Tarjeta Cencosud', condicion: 'nueva', tallas: ['38', '40', '42', '44'] },
+      { tienda: 'ripley', precio: 27990, precioLista: 34990, stock: true, url: 'https://simple.ripley.cl/p/14', medioPago: 'Tarjeta Ripley', condicion: 'nueva', tallas: ['40', '42', '44'] },
+      { tienda: 'zara', precio: 29990, precioLista: 29990, stock: true, url: 'https://www.zara.com/cl/p/14', medioPago: 'Con todo medio de pago', condicion: 'nueva', tallas: ['38', '40', '42'] },
+    ],
+    historial: [
+      { fecha: '2026-07-01', precios: { paris: 32990, ripley: 34990, zara: 31990 } },
+      { fecha: '2026-07-15', precios: { paris: 29990, ripley: 32990, zara: 30990 } },
+      { fecha: '2026-08-01', precios: { paris: 27990, ripley: 29990, zara: 29990 } },
+      { fecha: '2026-08-15', precios: { paris: 24990, ripley: 27990, zara: 29990 } },
+    ],
+  },
+  {
     id: '3',
     descripcion:
       'Blazer entallado en mezcla de lino y viscosa, pensado para entretiempo más que para el frío. El lino transpira y la viscosa le da caída, así que no queda tan acartonado como un blazer de traje. Lleva forro sólo en las mangas, lo que lo hace bastante más ligero. Se arruga, y eso es parte de cómo se ve: si buscas algo que aguante impecable todo el día, este no es.',
