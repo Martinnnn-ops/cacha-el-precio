@@ -199,7 +199,8 @@ async function reprocesar(dlq) {
       <ReglasTopico v-for="t in topicosSueltos" :key="t.nombre" :topico="t" />
     </section>
     <p class="pie muted">
-      Este panel solo mira: colas, tópicos y reglas los maneja Terraform (<code>infra/mensajeria/topologia.json</code>).
+      El panel no crea ni borra colas, tópicos ni reglas: se declaran en <code>infra/mensajeria/topologia.json</code> y
+      los crea Terraform. Aquí solo se mira, se prueba y se reintenta.
     </p>
   </section>
 </template>
