@@ -63,8 +63,8 @@ onMounted(() => catalogo.cargarProductos())
         <p class="eyebrow">Probador de precios</p>
         <h1 class="display armar__titulo">Arma tu outfit</h1>
         <p class="armar__bajada">
-          Elige prendas del perchero y ve cómo queda de la cabeza a los pies. Combina capas —polera, polerón y
-          chaqueta— y te decimos dónde conviene comprar cada pieza.
+          Elige prendas del perchero y mira cómo queda de la cabeza a los pies. Puedes llevar polera, polerón
+          y chaqueta a la vez, y te decimos en qué tienda conviene comprar cada una.
         </p>
       </div>
       <nav class="secciones" aria-label="Outfits">

@@ -13,13 +13,22 @@ export const AUTOMATICAS = [
     id: 'economico',
     nombre: 'Lo más barato',
     descripcion: 'Vestir completo pagando lo mínimo, sea de la tienda que sea.',
-    // Sin categorías: coge lo más barato de cada parte, venga de donde venga.
-    porParte: {},
+    // null = cualquier categoría de esa parte. Sin ropa interior: en una
+    // tarjeta de outfit, un calzón como «lo más barato» confundía más que ayudaba.
+    porParte: {
+      'torso-base': null,
+      'torso-abrigo': null,
+      piernas: null,
+      calcetines: null,
+      calzado: null,
+    },
   },
   {
     id: 'oficina',
     nombre: 'Para la oficina',
     descripcion: 'Camisa, pantalón y zapatos. Sobrio y sin gastar de más.',
+    // Lo deportivo no va a la oficina aunque sea lo más barato.
+    excluir: ['buzo', 'jogger', 'deportivo', 'deportiva', 'training', 'running', 'polar'],
     porParte: {
       'torso-base': ['Camisas'],
       'torso-intermedia': ['Chalecos'],
@@ -51,17 +60,8 @@ export const AUTOMATICAS = [
   },
 ]
 
-// Combinaciones elegidas a mano. Los ids son los del catálogo.
-export const FIJAS = [
-  {
-    id: 'urbano-clasico',
-    nombre: 'Urbano clásico',
-    descripcion: 'La combinación que más se arma en el comparador.',
-    prendas: {
-      cabeza: '8',
-      'torso-base': '1',
-      piernas: '2',
-      calzado: '9',
-    },
-  },
-]
+// Combinaciones elegidas a mano, por id del catálogo. Vacía desde el 01-12:
+// la que había apuntaba a cuatro poleras y ponía una polera en la cabeza, las
+// piernas y los pies. Los ids cambian si el catálogo se reagrupa, así que una
+// nueva hay que revisarla contra la base del momento.
+export const FIJAS = []

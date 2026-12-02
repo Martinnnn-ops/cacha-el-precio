@@ -224,12 +224,37 @@ const palabras = (s) => new Set(sinTildes(s).split(/[^a-z0-9]+/).filter(Boolean)
 const FEMENINO = ['mujer', 'mujeres', 'dama', 'damas', 'femenino', 'femenina', 'women', 'wmns']
 const MASCULINO = ['hombre', 'hombres', 'varon', 'masculino', 'masculina', 'men']
 const SOLO_MUJER = ['Vestidos', 'Faldas', 'Blusas', 'Ropa interior femenina']
-const CALZADO = [
-  ['Zapatillas', ['zapatilla', 'zapatillas', 'sneaker', 'sneakers']],
-  ['Zapatos', ['zapato', 'zapatos', 'mocasin', 'mocasines']],
-  ['Botas', ['bota', 'botas', 'botin', 'botines']],
-  ['Sandalias', ['sandalia', 'sandalias']],
+// Prenda que nombra el nombre → [categoría, zona, capa]. «keep» = prendas que
+// el catálogo ya clasifica bien y que no deben moverse por una palabra que
+// venga después (un «Vestido camisero» no es una camisa).
+const PRENDAS = [
+  [['gorro', 'gorros', 'beanie'], ['Gorros', 'Cabeza', 'Accesorio']],
+  [['jockey', 'jockeys'], ['Jockeys', 'Cabeza', 'Accesorio']],
+  [['sombrero', 'sombreros'], ['Sombreros', 'Cabeza', 'Accesorio']],
+  [['polera', 'poleras', 'camiseta', 'camisetas'], ['Poleras', 'Torso', 'Base']],
+  [['camisa', 'camisas'], ['Camisas', 'Torso', 'Base']],
+  [['blusa', 'blusas'], ['Blusas', 'Torso', 'Base']],
+  [['poleron', 'polerones', 'hoodie', 'sudadera'], ['Polerones', 'Torso', 'Intermedia']],
+  [['sweater', 'sueter', 'chaleco', 'chalecos', 'cardigan'], ['Chalecos', 'Torso', 'Intermedia']],
+  [['chaqueta', 'chaquetas', 'blazer', 'cortaviento'], ['Chaquetas', 'Torso', 'Abrigo']],
+  [['parka', 'parkas', 'abrigo', 'abrigos'], ['Abrigos', 'Torso', 'Abrigo']],
+  [['pantalon', 'pantalones', 'jogger', 'joggers'], ['Pantalones', 'Piernas', 'Inferior']],
+  [['jean', 'jeans'], ['Jeans', 'Piernas', 'Inferior']],
+  [['short', 'shorts', 'bermuda', 'bermudas'], ['Shorts', 'Piernas', 'Inferior']],
+  [['calza', 'calzas', 'legging', 'leggings'], ['Calzas', 'Piernas', 'Inferior']],
+  [['falda', 'faldas'], ['Faldas', 'Piernas', 'Inferior']],
+  [['zapatilla', 'zapatillas', 'sneaker', 'sneakers'], ['Zapatillas', 'Pies', 'Calzado']],
+  [['zapato', 'zapatos', 'mocasin', 'mocasines'], ['Zapatos', 'Pies', 'Calzado']],
+  [['bota', 'botas', 'botin', 'botines'], ['Botas', 'Pies', 'Calzado']],
+  [['sandalia', 'sandalias'], ['Sandalias', 'Pies', 'Calzado']],
+  [
+    ['vestido', 'vestidos', 'enterito', 'enterizo', 'overol', 'conjunto', 'pijama', 'bikini',
+      'traje', 'calzon', 'calzones', 'colaless', 'tanga', 'boxer', 'boxers', 'slip', 'sosten',
+      'brasier', 'bralette', 'calcetin', 'calcetines', 'media', 'medias', 'disfraz'],
+    'keep',
+  ],
 ]
+const PRENDA_POR_PALABRA = new Map(PRENDAS.flatMap(([ps, destino]) => ps.map((w) => [w, destino])))
 
 export function generoDe(nombre, categoria, genero) {
   const p = palabras(nombre)
@@ -238,19 +263,29 @@ export function generoDe(nombre, categoria, genero) {
   const hombre = dice(MASCULINO)
   if (mujer && !hombre) return 'Mujer'
   if (hombre && !mujer) return 'Hombre'
+  if (p.has('unisex')) return 'Unisex'
   if (SOLO_MUJER.includes(categoria)) return 'Mujer'
   if (categoria === 'Ropa interior masculina') return 'Hombre'
-  return genero
+  // El «Unisex» del catálogo casi siempre es «no se sabe»: es lo que pone el
+  // scraper cuando ni el nombre ni la URL dicen nada (p. ej. las chaquetas de
+  // Paris que salían en Hombre). Sin certeza queda vacío y solo se ve en «Todos».
+  return genero === 'Unisex' ? '' : genero
 }
 
-/** Categoría, zona y capa corregidas cuando el nombre dice que es calzado. */
+/**
+ * Categoría, zona y capa según la PRIMERA prenda que nombra el nombre. El
+ * scraper usa una lista de prioridades fija, así que «Polerón Mujer con Gorro»
+ * caía en Cabeza y «Pack Polera Jockey» también (01-12). Solo se corrige cuando
+ * esa primera prenda es de otra zona: dentro de la misma zona manda el catálogo.
+ */
 export function taxonomiaDe(nombre, categoria, zona, capa) {
-  if (zona !== 'Pies') {
-    const p = palabras(nombre)
-    const calzado = CALZADO.find(([, terminos]) => terminos.some((w) => p.has(w)))
-    if (calzado) return { categoria: calzado[0], zona: 'Pies', capa: 'Calzado' }
-  }
-  return { categoria, zona, capa }
+  const primera = sinTildes(nombre)
+    .split(/[^a-z0-9]+/)
+    .map((w) => PRENDA_POR_PALABRA.get(w))
+    .find(Boolean)
+  // Sin zona del catálogo no hay contradicción que corregir: se respeta lo que trae.
+  if (!zona || !primera || primera === 'keep' || primera[1] === zona) return { categoria, zona, capa }
+  return { categoria: primera[0], zona: primera[1], capa: primera[2] }
 }
 
 export function adaptarProductos(filas = []) {
