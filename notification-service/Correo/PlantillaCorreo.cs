@@ -19,7 +19,7 @@ public static class PlantillaCorreo
     private const string Linea = "#ddd7c4";
     private const string Fuente = "'IBM Plex Sans',Helvetica,Arial,sans-serif";
 
-    public static readonly string[] Tipos = ["precio.bajo", "oferta.agotada", "oferta.repuesta"];
+    public static readonly string[] Tipos = ["precio.bajo", "oferta.agotada", "oferta.repuesta", "cuenta.creada"];
 
     // Lo que cambia entre un tipo de aviso y otro.
     private sealed record Aviso(
@@ -93,7 +93,83 @@ public static class PlantillaCorreo
             DiscountPct: 30,
             LastPrice: 13990,
             Price: 14990);
-        return Construir(tipo, datos, sitioUrl) with { Para = "ejemplo@cachaelprecio.cl" };
+        var correo = tipo == "cuenta.creada" ? Bienvenida(sitioUrl) : Construir(tipo, datos, sitioUrl);
+        return correo with { Para = "ejemplo@cachaelprecio.cl" };
+    }
+
+    // El correo de bienvenida: sale la primera vez que alguien entra con Google
+    // (evento cuenta.creada del topico cep-cuentas). Mismo marco que los avisos.
+    public static CorreoSalida Bienvenida(string sitioUrl)
+    {
+        const string Verde = "#2f6b4f";
+        string sitio = WebUtility.HtmlEncode(sitioUrl);
+        string Paso(string numero, string titulo, string texto) =>
+            $"""
+            <tr><td style="padding:6px 32px">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+                <td width="34" valign="top" style="font-size:15px;font-weight:700;color:{Verde}">{numero}</td>
+                <td style="font-size:14px;line-height:1.5;color:{Tinta}"><strong>{titulo}</strong><br>
+                  <span style="color:{Suave}">{texto}</span></td>
+              </tr></table>
+            </td></tr>
+            """;
+
+        string html =
+            $"""
+            <!doctype html>
+            <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+            <body style="margin:0;padding:0;background:{Fondo}">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{Fondo};font-family:{Fuente};color:{Tinta}">
+              <tr><td align="center" style="padding:24px 12px">
+                <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:100%">
+                  <tr><td style="padding:0 4px 14px;font-size:15px;font-weight:700;letter-spacing:.2px">
+                    Cacha el Precio
+                    <span style="font-weight:400;color:{Suave};font-size:13px"> · el descuento real, no el inflado</span>
+                  </td></tr>
+                  <tr><td style="background:#ffffff;border-radius:14px;border:1px solid {Linea};overflow:hidden">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                      <tr><td style="height:6px;background:{Verde};font-size:0;line-height:0">&nbsp;</td></tr>
+                      <tr><td style="padding:28px 32px 10px">
+                        <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:{Verde};
+                              color:#ffffff;font-size:12px;font-weight:700;letter-spacing:.3px;text-transform:uppercase">Bienvenida</span>
+                        <h1 style="margin:14px 0 8px;font-size:22px;line-height:1.3;font-weight:700">Ya tienes tu cuenta en Cacha el Precio</h1>
+                        <p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:{Suave}">
+                          Comparamos el precio de la misma prenda en varias tiendas chilenas y guardamos su historial,
+                          para que sepas si un descuento es real o está inflado.
+                        </p>
+                      </td></tr>
+                      {Paso("1", "Busca una prenda", "La ves en todas las tiendas que la venden, de la más barata a la más cara.")}
+                      {Paso("2", "Mira su historial", "La ficha te dice si el precio de hoy está bajo, dentro o sobre lo habitual.")}
+                      {Paso("3", "Márcala como deseada", "Te avisamos por correo si baja 10% o más, si se agota o si vuelve.")}
+                      <tr><td align="center" style="padding:22px 28px 30px">
+                        <a href="{sitio}" style="display:inline-block;padding:12px 20px;border-radius:8px;
+                           background:{Tinta};color:#ffffff;font-weight:600;font-size:14px;text-decoration:none">Ir a Cacha el Precio</a>
+                      </td></tr>
+                    </table>
+                  </td></tr>
+                  <tr><td style="padding:16px 8px 0;font-size:12px;line-height:1.5;color:{Suave}">
+                    Recibes este correo una sola vez, porque entraste por primera vez con tu cuenta de Google.
+                  </td></tr>
+                </table>
+              </td></tr>
+            </table>
+            </body></html>
+            """;
+
+        string texto =
+            $"""
+            Ya tienes tu cuenta en Cacha el Precio.
+
+            1. Busca una prenda: la ves en todas las tiendas que la venden.
+            2. Mira su historial: la ficha te dice si el precio de hoy está bajo, dentro o sobre lo habitual.
+            3. Márcala como deseada: te avisamos si baja 10% o más, si se agota o si vuelve.
+
+            {sitioUrl}
+
+            Recibes este correo una sola vez, porque entraste por primera vez con tu cuenta de Google.
+            """;
+
+        return new CorreoSalida("", "Te damos la bienvenida a Cacha el Precio", html, texto);
     }
 
     private static CorreoSalida Cuerpo(Aviso a, DatosCambioOferta d, string nombre, string sitioUrl)

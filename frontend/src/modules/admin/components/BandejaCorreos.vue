@@ -16,6 +16,7 @@ const TIPOS = {
   'precio.bajo': 'Bajó de precio',
   'oferta.agotada': 'Se agotó',
   'oferta.repuesta': 'Volvió a estar disponible',
+  'cuenta.creada': 'Bienvenida',
 }
 const MODOS = {
   log: { texto: 'Solo registrado', clase: 'neutro' },
@@ -221,6 +222,7 @@ h3 .muted { font-weight: normal; }
 .tipo.precio\.bajo { color: var(--cep-exito); }
 .tipo.oferta\.agotada { color: var(--cep-alerta); }
 .tipo.oferta\.repuesta { color: var(--cep-accent); }
+.tipo.cuenta\.creada { color: var(--cep-exito); }
 .lista button.nuevo { border-color: var(--cep-exito); }
 code, pre { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); }
 .chip { font-size: var(--cep-fs-sm); padding: var(--cep-sp-05) var(--cep-sp-2); border-radius: var(--cep-r-pill); border: 1px solid; white-space: nowrap; }

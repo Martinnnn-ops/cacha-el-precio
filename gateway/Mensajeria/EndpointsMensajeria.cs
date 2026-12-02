@@ -63,6 +63,7 @@ public static class EndpointsMensajeria
         AuditoriaProxy.Registrar(services, config);
         TrazasProxy.Registrar(services, config);
         SimuladorAvisos.Registrar(services, config);
+        services.AddScoped<Bienvenida>();
         return modo;
     }
 
@@ -80,6 +81,8 @@ public static class EndpointsMensajeria
     // ── Rutas ────────────────────────────────────────────────────────────
     public static void MapAdministracionMensajeria(this WebApplication app)
     {
+        Bienvenida.Mapear(app);
+
         var admin = app.MapGroup(Ruta)
             .RequireAuthorization(policy => policy.RequireRole("admin"))
             .AddEndpointFilter<FiltroErrores>();

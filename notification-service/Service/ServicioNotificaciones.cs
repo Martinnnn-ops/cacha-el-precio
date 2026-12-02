@@ -23,26 +23,43 @@ public sealed class ServicioNotificaciones(
     RegistroTrazas? trazas = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private static readonly HashSet<string> TiposValidos = ["precio.bajo", "oferta.agotada", "oferta.repuesta"];
+    private static readonly HashSet<string> TiposValidos = ["precio.bajo", "oferta.agotada", "oferta.repuesta", TipoBienvenida];
+
+    // Llega por otro topico (cep-cuentas) a la misma cola: el gateway lo publica
+    // cuando alguien entra con Google. Va a una sola persona, la del evento.
+    public const string TipoBienvenida = "cuenta.creada";
     private readonly string sitioUrl = (config["SITIO_URL"] ?? "https://www.cacha-el-precio.com").TrimEnd('/');
 
     public async Task ProcesarAsync(string cuerpo, int intento, CancellationToken ct)
     {
         SobreEvento sobre = Leer(cuerpo);
-        DatosCambioOferta datos = LeerDatos(sobre);
 
         using var _ = log.BeginScope("eventId={EventId} intento={Intento}", sobre.EventId, intento);
         using var __ = Correlacion.Iniciar(log, Correlacion.Validar(sobre.CorrelationId));
-        if (trazas is not null) await trazas.AnotarAsync("cambio-recibido", ct);
 
-        var subs = await seguidores.ObtenerSeguidoresAsync(datos.ProductId, ct);
-        if (subs.Count == 0)
+        IReadOnlyList<string> subs;
+        CorreoSalida plantilla;
+        if (sobre.Type == TipoBienvenida)
         {
-            log.LogInformation("Nadie sigue el producto {ProductId}; no hay a quien avisar", datos.ProductId);
-            return;
+            // Un solo destinatario: quien entro. El eventId sale de su sub, asi que
+            // aunque entre mil veces el correo se manda una (YaEnviadoAsync, abajo).
+            subs = [LeerSub(sobre)];
+            plantilla = PlantillaCorreo.Bienvenida(sitioUrl);
+            if (trazas is not null) await trazas.AnotarAsync("bienvenida-recibida", ct);
         }
+        else
+        {
+            DatosCambioOferta datos = LeerDatos(sobre);
+            if (trazas is not null) await trazas.AnotarAsync("cambio-recibido", ct);
 
-        var plantilla = PlantillaCorreo.Construir(sobre.Type, datos, sitioUrl);
+            subs = await seguidores.ObtenerSeguidoresAsync(datos.ProductId, ct);
+            if (subs.Count == 0)
+            {
+                log.LogInformation("Nadie sigue el producto {ProductId}; no hay a quien avisar", datos.ProductId);
+                return;
+            }
+            plantilla = PlantillaCorreo.Construir(sobre.Type, datos, sitioUrl);
+        }
 
         foreach (var sub in subs)
         {
@@ -107,6 +124,16 @@ public sealed class ServicioNotificaciones(
         if (sobre.Version != 1)
             throw new ErrorDefinitivoException($"version no soportada: {sobre.Version}");
         return sobre;
+    }
+
+    private static string LeerSub(SobreEvento sobre)
+    {
+        string? sub = sobre.Data.ValueKind == JsonValueKind.Object && sobre.Data.TryGetProperty("sub", out var v)
+            ? v.GetString()
+            : null;
+        if (string.IsNullOrWhiteSpace(sub) || sub.Length > 128)
+            throw new ErrorDefinitivoException("`data.sub` ausente o invalido en cuenta.creada");
+        return sub;
     }
 
     private static DatosCambioOferta LeerDatos(SobreEvento sobre)

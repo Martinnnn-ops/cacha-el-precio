@@ -143,6 +143,7 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapAuditoria();
 app.MapTrazas();
+app.MapKinesis();
 app.MapHealthChecks("/health");
 
 app.Run();

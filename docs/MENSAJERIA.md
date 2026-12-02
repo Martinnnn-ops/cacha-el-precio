@@ -4,12 +4,14 @@
 > errores, el panel y el correo. Es el **contrato**: si algo de aquí cambia, se avisa al equipo
 > antes de tocar el código. El porqué está en el [ADR-029](adr/029-mensajeria-sqs-sns.md).
 > **Para quién.** Quien toque un productor, un consumidor o el panel.
-> **Última revisión:** 18-11-2026.
+> **Última revisión:** 01-12-2026 (tópico `cep-cuentas`, bienvenida, Kinesis en el panel y dónde está el exchange).
 
 > 📍 **En 10 segundos:** **flujo 1**, el scraper publica cada `oferta.capturada` por
 > `POST /ingesta` → SQS `cep-ofertas-crudas` → product-service. **Flujo 2**, product-service
 > publica `precio.bajo`, `oferta.agotada` y `oferta.repuesta` en SNS `cep-cambios-oferta`, que
 > reparte a `cep-notificaciones` (con filtro, para los correos) y a `cep-auditoria-precios` (todo).
+> Un segundo tópico, `cep-cuentas`, lleva la **bienvenida** (`cuenta.creada`) a la misma cola de
+> correos. **El «exchange» es el tópico SNS**: ver [¿Dónde está el exchange?](#dónde-está-el-exchange).
 > Lo que falla va a una DLQ con su diagnóstico. Desde el 17-11 la topología la crea **solo
 > Terraform** y el panel **solo mira** (ver [Administración](#administración-t11)).
 
@@ -46,6 +48,8 @@ flowchart LR
         Q2 --> NS["notification-service"]
         NS -->|"SMTP"| G["Gmail"]
         Q2 -.-> D2[("cep-notificaciones-dlq")]
+        GW["gateway<br/>POST /cuenta/bienvenida"] -->|"cuenta.creada"| T2{{"SNS cep-cuentas"}}
+        T2 -->|"filtro: type = cuenta.creada"| Q2
     end
 ```
 
@@ -54,9 +58,27 @@ flowchart LR
 | `cep-ofertas-crudas` | cola | scraper (vía API Gateway) | product-service | visibilidad 60 s, DLQ tras 5 |
 | `cep-ofertas-crudas-dlq` | DLQ | SQS | — | retención 14 días, redrive manual |
 | `cep-cambios-oferta` | tópico SNS | product-service | 2 suscripciones | fan-out; el tipo de cambio va en el atributo `type` |
-| `cep-notificaciones` | cola | SNS (filtro: baja ≥ 10%, agotada o repuesta) | notification-service | DLQ tras 5 |
+| `cep-cuentas` | tópico SNS | gateway | 1 suscripción | la bienvenida (`cuenta.creada`); el `eventId` sale del `sub`, así que llega una vez por persona |
+| `cep-notificaciones` | cola | SNS `cep-cambios-oferta` (filtro: baja ≥ 10%, agotada o repuesta) y SNS `cep-cuentas` (`cuenta.creada`) | notification-service | DLQ tras 5 |
 | `cep-notificaciones-dlq` | DLQ | SQS | — | retención 14 días |
 | `cep-auditoria-precios` | cola | SNS (sin filtro) | el equipo, desde el panel (`GET /api/admin/mensajeria/colas/cep-auditoria-precios/mensajes`) | recibe todo: sirve para pillar precios sospechosos del scraper y para demostrar la regla de distribución |
+
+### ¿Dónde está el exchange?
+
+Se preguntó en la evaluación anterior. **SQS no tiene exchange**: una cola de SQS es solo una cola.
+En AWS, lo que en RabbitMQ hace un exchange lo hace **SNS**:
+
+| RabbitMQ | Aquí (AWS) | Dónde se declara |
+|---|---|---|
+| exchange | **tópico SNS** `cep-cambios-oferta` (y `cep-cuentas`) | `infra/mensajeria/topologia.json` → `topics` |
+| binding | **suscripción** del tópico a una cola | `topologia.json` → `subscriptions` |
+| routing key / headers | **filter policy** de la suscripción, sobre los **atributos** del mensaje (`type`, `discountPct`) | `topologia.json` → `filterPolicy` |
+| cola | cola **SQS** | `topologia.json` → `queues` |
+
+Es un reparto *fanout* con filtro, lo más parecido a un exchange **headers** de RabbitMQ: SNS copia
+cada mensaje a todas las colas suscritas cuya regla lo acepta, y filtra por atributos, no por el
+cuerpo. Quien publica (product-service, el gateway) no sabe qué colas escuchan. Terraform lo crea
+desde `topologia.json` (`infra/terraform/cuenta/mensajeria.tf`), y el panel lo muestra en el flujo 2.
 
 ## Sobre común
 
@@ -181,6 +203,16 @@ Obligatorios: **el filtro solo lee atributos, no el cuerpo**.
 Filtro de `cep-notificaciones` (en `topologia.json`): `precio.bajo` **con** `discountPct ≥ 10`,
 **o** cualquier `oferta.agotada` u `oferta.repuesta`. Agregar un tipo nuevo es sumarlo a esa lista.
 
+### Bienvenida (tópico `cep-cuentas`) · `cuenta.creada` v1
+
+El front llama `POST /cuenta/bienvenida` (con token) al volver de Google. El gateway publica en
+`cep-cuentas` un sobre con `type = cuenta.creada`, `source = gateway` y `data = { sub }`, con el
+atributo `type`. La suscripción (filtro `type = cuenta.creada`) lo deja en `cep-notificaciones`, y
+notification-service le manda el correo de bienvenida **solo a esa persona**, sin preguntar por
+seguidores. El `eventId` es fijo para cada `sub` (SHA-256), así que la idempotencia de siempre
+(`YaEnviado(eventId, sub)`) hace que llegue **una sola vez** aunque entre muchas veces. Sin `sub`
+va a la DLQ como error definitivo. Decisión en [ADR-038](adr/038-bienvenida-por-topico-cuentas.md).
+
 `discountPct = round((previousPrice - newPrice) * 100 / previousPrice)`.
 
 ## Confirmación, reintentos y errores
@@ -281,6 +313,7 @@ demo con casos válidos e inválidos en [`gateway/Mensajeria.http`](../gateway/M
 | `GET /topologia` | `topologia.json` contra lo que existe (falta, distinta, extra). Si algo no coincide, se arregla con `tf.sh subir`, no desde aquí |
 | `GET /correos` · `GET /correos/{id}` | La bandeja: los correos que generó notification-service, el destinatario enmascarado (`a•••@gmail.com`). Proxy de solo lectura a sus rutas internas; `502` si no responde. Ver [Bandeja de correos](#bandeja-de-correos) |
 | `GET /correos/ejemplo/{tipo}` | El correo de un tipo armado con una prenda inventada, sin enviarlo |
+| `GET /kinesis` | El flujo 3: estado del stream `cep-precios` según AWS, el checkpoint del lector, registros procesados (1 h y 24 h), precios que **cambiaron entre una lectura y la siguiente** (últimas 72 h) y precios **fuera de su rango habitual**. Proxy a `/internal/kinesis` de product-service |
 | `POST /simular-aviso` | `{ productId, tipo, descuento? }` → `202`. Publica en `cep-cambios-oferta` un cambio inventado con los datos reales del producto, con el mismo sobre y atributos que product-service y `source = "panel-admin"`. Recorre el flujo 2 de verdad; **no cambia precios del catálogo**. `400` por campo, `404` si el producto no existe |
 
 Errores: `400 { estado, error, mensaje, errores: [{ campo, error }] }` cuando la forma está mal
@@ -303,7 +336,9 @@ de la cuenta solo para el grupo `admin`. Es **una sola página ordenada por fluj
 2. **Flujo 1 y Flujo 2:** cada uno con su explicación, un «paso a paso» plegable y una tabla de
    colas encerrada en su caja. Cada DLQ va justo debajo de su cola (↳) con su rol (principal, DLQ,
    registro); la DLQ con mensajes se marca en rojo. El flujo 2 suma la tabla de reglas del tópico,
-   con el filtro dicho en palabras y el JSON a un clic.
+   con el filtro dicho en palabras y el JSON a un clic, y el recuadro **«¿Dónde está el exchange?»**.
+   El **flujo 3 (Kinesis)** suma la sección **En vivo** (01-12): stream, checkpoint, procesados,
+   precios que cambiaron y fuera de lo habitual, con enlace a la ficha.
 3. **El plano completo:** los dos flujos dibujados con los contadores en vivo.
 4. **Correos:** «Probar el flujo 2» con tres botones fijos (bajó 30% → llega correo; bajó 5% → la
    regla lo filtra; se agotó → llega correo) y una barra de cuatro pasos que avanza sola hasta que

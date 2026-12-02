@@ -54,4 +54,6 @@ export const seguirProducto = (id) => http.post(`/seguimiento/${id}`)
 // «Seguir un barrido» (PLAN-EFT §3, paso 4): los últimos barridos y la línea de
 // tiempo de uno, armada por el gateway con lo que sabe cada servicio.
 export const listarBarridos = (limite = 15) => http.get(`${BASE}/trazas`, { params: { limite } })
+// Flujo 3: el stream cep-precios, el marcador del lector y los precios que salieron de ahí.
+export const verKinesis = (limite = 15) => http.get(`${BASE}/kinesis`, { params: { limite } })
 export const verTraza = (correlationId) => http.get(`${BASE}/trazas/${nombre(correlationId)}`)

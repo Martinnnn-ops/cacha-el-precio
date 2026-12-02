@@ -209,6 +209,50 @@ export function adaptarTiendas(productos = []) {
   return hayProductoSinTienda ? [FUENTE_UNICA, ...tiendas] : tiendas
 }
 
+// ——— Taxonomía: el nombre manda cuando es explícito ———
+//
+// El catálogo agrupa el modelo de hombre y el de mujer en un mismo producto
+// (p. ej. «Air Force 1») y el producto queda con el género de la primera
+// oferta, aunque el nombre diga lo contrario: 127 prendas «Mujer» salían en
+// Hombre o Unisex y 43 al revés (1-12-2026). Y el scraper leía «Slip-Ins» de
+// Skechers como un slip (calzoncillo). Aquí se corrige al entrar, en un solo
+// lugar, para que el armario y los filtros vean lo mismo.
+
+const sinTildes = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const palabras = (s) => new Set(sinTildes(s).split(/[^a-z0-9]+/).filter(Boolean))
+
+const FEMENINO = ['mujer', 'mujeres', 'dama', 'damas', 'femenino', 'femenina', 'women', 'wmns']
+const MASCULINO = ['hombre', 'hombres', 'varon', 'masculino', 'masculina', 'men']
+const SOLO_MUJER = ['Vestidos', 'Faldas', 'Blusas', 'Ropa interior femenina']
+const CALZADO = [
+  ['Zapatillas', ['zapatilla', 'zapatillas', 'sneaker', 'sneakers']],
+  ['Zapatos', ['zapato', 'zapatos', 'mocasin', 'mocasines']],
+  ['Botas', ['bota', 'botas', 'botin', 'botines']],
+  ['Sandalias', ['sandalia', 'sandalias']],
+]
+
+export function generoDe(nombre, categoria, genero) {
+  const p = palabras(nombre)
+  const dice = (lista) => lista.some((w) => p.has(w))
+  const mujer = dice(FEMENINO)
+  const hombre = dice(MASCULINO)
+  if (mujer && !hombre) return 'Mujer'
+  if (hombre && !mujer) return 'Hombre'
+  if (SOLO_MUJER.includes(categoria)) return 'Mujer'
+  if (categoria === 'Ropa interior masculina') return 'Hombre'
+  return genero
+}
+
+/** Categoría, zona y capa corregidas cuando el nombre dice que es calzado. */
+export function taxonomiaDe(nombre, categoria, zona, capa) {
+  if (zona !== 'Pies') {
+    const p = palabras(nombre)
+    const calzado = CALZADO.find(([, terminos]) => terminos.some((w) => p.has(w)))
+    if (calzado) return { categoria: calzado[0], zona: 'Pies', capa: 'Calzado' }
+  }
+  return { categoria, zona, capa }
+}
+
 export function adaptarProductos(filas = []) {
   return filas
     .filter((fila) => texto(fila?.name))
@@ -226,16 +270,19 @@ export function adaptarProductos(filas = []) {
         .sort()
         .at(-1)
 
+      const nombre = fila.name.trim()
+      const tax = taxonomiaDe(nombre, texto(fila.category), texto(fila.bodyArea), texto(fila.layer))
+
       return {
         id: String(fila.id),
         slug: texto(fila.slug) || null,
-        nombre: fila.name.trim(),
+        nombre,
         descripcion: texto(fila.description),
         marca: texto(fila.brand),
-        categoria: texto(fila.category),
-        zona: texto(fila.bodyArea),
-        genero: texto(fila.gender),
-        capa: texto(fila.layer),
+        categoria: tax.categoria,
+        zona: tax.zona,
+        genero: generoDe(nombre, tax.categoria, texto(fila.gender)),
+        capa: tax.capa,
         imagen: texto(fila.image) || ofertas.find((oferta) => oferta.imagen)?.imagen || null,
         vistas: Number(fila.visits ?? 0) || 0,
         agregadoHace: diasDesde(fila.createdAt ?? ultimaActualizacion),

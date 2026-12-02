@@ -94,7 +94,24 @@ public sealed class LectorStreamKinesis : ILectorStream
             req.StartingSequenceNumber = checkpoint;
         }
 
-        var resp = await kinesis.GetShardIteratorAsync(req, ct);
+        GetShardIteratorResponse resp;
+        try
+        {
+            resp = await kinesis.GetShardIteratorAsync(req, ct);
+        }
+        catch (InvalidArgumentException e) when (req.ShardIteratorType == ShardIteratorType.AFTER_SEQUENCE_NUMBER)
+        {
+            // El checkpoint es de un stream que ya no existe: tools/tf.sh apagar
+            // destruye cep-precios y el respaldo de la base trae el marcador viejo.
+            // Sin esto el lector quedaba trabado para siempre (visto el 1-12). Se
+            // lee desde lo más viejo del stream nuevo; repetir un registro no
+            // duplica nada (idempotencia por eventId).
+            log.LogWarning("El checkpoint {Checkpoint} no es de este stream ({Motivo}); se lee desde el inicio",
+                checkpoint, e.Message);
+            req.ShardIteratorType = ShardIteratorType.TRIM_HORIZON;
+            req.StartingSequenceNumber = null;
+            resp = await kinesis.GetShardIteratorAsync(req, ct);
+        }
         iteradores[shardId] = resp.ShardIterator;
         return resp.ShardIterator;
     }
