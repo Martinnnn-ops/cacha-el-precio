@@ -14,8 +14,16 @@ export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 export const API_VERSION = import.meta.env.VITE_API_VERSION ?? '1.0'
 
 // Sin URL base no hay backend contra el que hablar: los servicios lo consultan
-// para responder con datos de ejemplo en lugar de fallar.
-export const USAR_MOCK = BASE_URL === ''
+// para responder con datos de ejemplo en lugar de fallar. Solo en desarrollo y
+// pruebas: en un build de producción, una URL vacía es un error de
+// configuración (p. ej. falta la variable en Cloudflare), y mostrar ropa de
+// muestra como si fuera el catálogo real lo escondía (issue #49). Ahí se deja
+// fallar a la vista y se avisa en la consola.
+export const USAR_MOCK = BASE_URL === '' && !import.meta.env.PROD
+
+if (BASE_URL === '' && import.meta.env.PROD) {
+  console.error('[cacha] Build de producción sin URL de la API: el sitio no tiene backend configurado.')
+}
 
 const http = axios.create({
   baseURL: BASE_URL,
