@@ -33,6 +33,13 @@ class Clasificacion:
 # Las reglas específicas van primero. Los términos se comparan como palabras
 # completas para que, por ejemplo, "running" no active "calzado".
 _CATEGORIAS: list[tuple[str, str, str, tuple[str, ...]]] = [
+    # El calzado va antes que la ropa interior: «Zapatillas Slip-Ins» (Skechers)
+    # caía en «Ropa interior masculina» por la palabra «slip» (1-12-2026).
+    ("Zapatillas", "Pies", "Calzado", ("zapatilla", "zapatillas", "championes")),
+    ("Botas", "Pies", "Calzado", ("bota", "botas", "botin", "botines")),
+    ("Sandalias", "Pies", "Calzado", ("sandalia", "sandalias", "chancla", "chanclas")),
+    ("Pantuflas", "Pies", "Calzado", ("pantufla", "pantuflas")),
+    ("Zapatos", "Pies", "Calzado", ("zapato", "zapatos", "mocasin", "mocasines", "calzado")),
     (
         "Ropa interior femenina",
         "Piernas",
@@ -51,11 +58,6 @@ _CATEGORIAS: list[tuple[str, str, str, tuple[str, ...]]] = [
         "Ropa interior",
         ("boxer", "boxers", "calzoncillo", "calzoncillos", "slip"),
     ),
-    ("Zapatillas", "Pies", "Calzado", ("zapatilla", "zapatillas", "championes")),
-    ("Botas", "Pies", "Calzado", ("bota", "botas", "botin", "botines")),
-    ("Sandalias", "Pies", "Calzado", ("sandalia", "sandalias", "chancla", "chanclas")),
-    ("Pantuflas", "Pies", "Calzado", ("pantufla", "pantuflas")),
-    ("Zapatos", "Pies", "Calzado", ("zapato", "zapatos", "mocasin", "mocasines", "calzado")),
     ("Calcetines", "Pies", "Calcetería", ("calcetin", "calcetines", "media", "medias")),
     ("Gorros", "Cabeza", "Accesorio", ("gorro", "gorros", "beanie")),
     ("Jockeys", "Cabeza", "Accesorio", ("jockey", "jockeys", "cap", "caps")),

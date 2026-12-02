@@ -84,3 +84,16 @@ def test_genero_del_titulo_gana_a_una_descripcion_generica():
     )
 
     assert clasificacion_de(producto).genero == "Mujer"
+
+
+def test_slip_ins_es_calzado_y_no_ropa_interior():
+    # «Slip-Ins» es una línea de zapatillas de Skechers; «slip» solo es un
+    # calzoncillo cuando el nombre no dice que es calzado (1-12-2026).
+    c = clasificacion_de(prod("Zapatillas Mujer Slip-Ins GO Walk Flex Grand Entry"))
+    assert (c.categoria, c.zona_corporal, c.capa, c.genero) == (
+        "Zapatillas",
+        "Pies",
+        "Calzado",
+        "Mujer",
+    )
+    assert categoria_de(prod("Pack 5 Slip Algodón Hombre")) == "Ropa interior masculina"
