@@ -46,6 +46,16 @@ const listadas = computed(() => {
   })
 })
 
+// Un modelo puede traer 20+ ofertas (una por color y tienda). En la columna de
+// la derecha eso estiraba la ficha y dejaba un hueco al lado (02-12): se ven
+// las más baratas y el resto a un clic. Las agotadas van al final igual.
+const VISIBLES = 5
+const todas = ref(false)
+const mostradas = computed(() =>
+  todas.value ? listadas.value : listadas.value.slice(0, VISIBLES),
+)
+const ocultas = computed(() => listadas.value.length - VISIBLES)
+
 const masBarata = computed(() => listadas.value.find((o) => o.stock) ?? null)
 
 // Un producto es un MODELO: sus ofertas pueden ser de colores distintos, y una
@@ -86,7 +96,7 @@ function condicionDe(oferta) {
 
     <ul class="tiendas__lista">
       <li
-        v-for="(oferta, indice) in listadas"
+        v-for="(oferta, indice) in mostradas"
         :key="oferta.id ?? oferta.codigo ?? `${oferta.tienda}-${indice}`"
         class="oferta"
         :class="{
@@ -169,6 +179,15 @@ function condicionDe(oferta) {
       </li>
     </ul>
 
+    <button
+      v-if="ocultas > 0"
+      type="button"
+      class="tiendas__mas mono"
+      :aria-expanded="todas"
+      @click="todas = !todas"
+    >
+      {{ todas ? 'Ver menos' : `Ver las ${listadas.length} ofertas (${ocultas} más)` }}
+    </button>
     <p v-if="listadas.length === 0" class="muted tiendas__vacio">
       Ninguna tienda la tiene publicada ahora mismo.
     </p>
@@ -394,4 +413,18 @@ function condicionDe(oferta) {
   padding: var(--cep-sp-6) 0;
   font-size: var(--cep-fs-sm);
 }
+.tiendas__mas {
+  width: 100%;
+  margin-top: var(--cep-sp-2);
+  padding: var(--cep-sp-2) var(--cep-sp-3);
+  font: inherit;
+  font-size: var(--cep-fs-sm);
+  color: var(--cep-ink);
+  background: transparent;
+  border: 1px dashed var(--cep-line-fuerte);
+  border-radius: var(--cep-r-md);
+  cursor: pointer;
+}
+.tiendas__mas:hover { background: var(--cep-sunken); }
+.tiendas__mas:focus-visible { outline: 2px solid var(--cep-accent); outline-offset: 2px; }
 </style>

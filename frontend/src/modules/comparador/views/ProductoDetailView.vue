@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 
@@ -148,6 +148,11 @@ const tallasDisponibles = computed(() =>
   )],
 )
 
+// La descripción va en la columna de las tiendas: una de 1.500 caracteres
+// estiraba la ficha. Se muestran unas líneas y el resto a un clic.
+const descripcionEntera = ref(false)
+const descripcionLarga = computed(() => (producto.value?.descripcion?.length ?? 0) > 420)
+
 const ofertasDisponibles = computed(
   () => (producto.value?.precios ?? []).filter((oferta) => oferta.stock).length,
 )
@@ -284,7 +289,8 @@ const subtitulo = computed(() =>
 
       <div class="ficha-grid">
         <!-- ——— izquierda: la prenda, el precio y su historial ——— -->
-        <div class="columna">
+        <div class="columna columna--principal">
+          <div class="compra">
           <BaseTicket class="compra__imagen" :relleno="false">
             <div class="detalle__marco">
               <img
@@ -328,6 +334,7 @@ const subtitulo = computed(() =>
               </div>
             </dl>
           </BaseTicket>
+          </div>
 
           <!-- Historial: sube a la izquierda para verse sin bajar hasta el final. -->
           <section class="panel">
@@ -341,8 +348,28 @@ const subtitulo = computed(() =>
         </div>
 
         <!-- ——— derecha: dónde comprarla (lo que resuelve la visita) ——— -->
-        <div class="columna">
+        <div class="columna columna--lateral">
           <EligeTuTienda :ofertas="ofertasDelModelo" :comparando="comparando" />
+
+          <!-- La descripción va bajo las tiendas (02-12): a todo el ancho quedaba
+               debajo de la lista y del historial, y casi no se veía. -->
+          <section v-if="producto.descripcion" class="bloque">
+            <h2 class="display bloque__titulo">Descripción</h2>
+            <BaseTicket>
+              <p class="bloque__parrafo" :class="{ 'bloque__parrafo--corto': descripcionLarga && !descripcionEntera }">
+                {{ producto.descripcion }}
+              </p>
+              <button
+                v-if="descripcionLarga"
+                type="button"
+                class="leer-mas mono"
+                :aria-expanded="descripcionEntera"
+                @click="descripcionEntera = !descripcionEntera"
+              >
+                {{ descripcionEntera ? 'Leer menos' : 'Leer más' }}
+              </button>
+            </BaseTicket>
+          </section>
         </div>
       </div>
 
@@ -351,13 +378,6 @@ const subtitulo = computed(() =>
         <section v-if="tieneFicha" class="bloque">
           <h2 class="display bloque__titulo">Características</h2>
           <FichaCaracteristicas :specs="producto.specs" />
-        </section>
-
-        <section v-if="producto.descripcion" class="bloque">
-          <h2 class="display bloque__titulo">Descripción</h2>
-          <BaseTicket>
-            <p class="bloque__parrafo">{{ producto.descripcion }}</p>
-          </BaseTicket>
         </section>
 
         <section v-if="tieneDestacadas" class="bloque">
@@ -490,7 +510,9 @@ const subtitulo = computed(() =>
 }
 @media (min-width: 860px) {
   .ficha-grid {
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    /* La principal más ancha: ahí va el gráfico, que con 0.82fr quedaba chico
+       y no se distinguía. Las tiendas caben en la lateral (02-12). */
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     gap: var(--cep-sp-8);
     align-items: start;
   }
@@ -503,6 +525,21 @@ const subtitulo = computed(() =>
 }
 .columna > .panel {
   margin: 0;
+}
+.columna .bloque {
+  margin: 0;
+}
+/* Foto y precio lado a lado: el historial sube a la primera pantalla. */
+.compra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cep-sp-5);
+  align-items: start;
+}
+@media (min-width: 560px) {
+  .compra {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
 }
 .compra__fila {
   display: flex;
@@ -730,4 +767,24 @@ const subtitulo = computed(() =>
 .aviso--error p {
   margin-bottom: var(--cep-sp-4);
 }
+.bloque__parrafo--corto {
+  display: -webkit-box;
+  -webkit-line-clamp: 7;
+  line-clamp: 7;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.leer-mas {
+  margin-top: var(--cep-sp-2);
+  padding: 0;
+  font: inherit;
+  font-size: var(--cep-fs-sm);
+  color: var(--cep-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.leer-mas:focus-visible { outline: 2px solid var(--cep-accent); outline-offset: 2px; }
 </style>

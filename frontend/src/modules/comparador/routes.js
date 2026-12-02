@@ -82,7 +82,9 @@ export default [
     name: 'producto-detalle',
     component: () => import('@/modules/comparador/views/ProductoDetailView.vue'),
     props: true,
-    meta: { titulo: 'Detalle del producto', ancho: 'lectura' },
+    // A todo el ancho (02-12): la ficha va en dos columnas (prenda e historial | tiendas)
+    // y en 820 px las tiendas quedaban apretadas y el gráfico no se distinguía.
+    meta: { titulo: 'Detalle del producto' },
 
     // Un slug que no es de ningún producto se va al 404 sin llegar a pintar la
     // ficha. Dos motivos, y el segundo cuesta dinero:
