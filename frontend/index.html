@@ -15,7 +15,7 @@
          el sistema esté en oscuro, así que la barra del navegador tiene que
          seguir al tema que se está viendo y no a la preferencia del sistema.
          El script de abajo y ui.store.js lo actualizan. -->
-    <meta name="theme-color" content="#eae6d9" />
+    <meta name="theme-color" content="#efeae0" />
 
     <!-- Pinta el tema ANTES del primer render.
          Sin esto la página sale en el tema por defecto y sólo cambia al elegido
@@ -50,7 +50,7 @@
         }
         document.documentElement.dataset.tema = t
         var barra = document.querySelector('meta[name="theme-color"]')
-        if (barra) barra.setAttribute('content', t === 'oscuro' ? '#211f1a' : '#eae6d9')
+        if (barra) barra.setAttribute('content', t === 'oscuro' ? '#211f1a' : '#efeae0')
       })()
     </script>
 

@@ -1978,7 +1978,7 @@ try {
     )
     check(
       '  y el mínimo registrado se dice en la cabecera',
-      completa.includes('Mínimo que hemos visto'),
+      completa.includes('Mínimo visto'),
     )
 
     // ——— identidad del prototipo ———
@@ -3447,7 +3447,8 @@ console.log('\n=== móvil: dedos y no punteros ===')
   // 559 es el lado móvil del 560 (donde la cabecera de la ficha pasa a dos
   // columnas): la foto baja a 200px y las migas caben en una línea para que el
   // precio entre en la primera pantalla.
-  const CONOCIDOS = new Set([479, 559, 560, 620, 719, 720, 899, 900, 1024, 1099, 1180])
+  // 860 (2-dic): la ficha pasa a dos columnas (prenda e historial | tiendas).
+  const CONOCIDOS = new Set([479, 559, 560, 620, 719, 720, 860, 899, 900, 1024, 1099, 1180])
   const usados = new Set()
 
   for (const f of readdirSync('src', { recursive: true })) {
