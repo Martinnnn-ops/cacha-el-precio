@@ -105,9 +105,14 @@ resource "aws_cognito_identity_provider" "google" {
     token_url                     = "https://www.googleapis.com/oauth2/v4/token"
   }
 
+  # email_verified (1-dic): sin esta linea, Cognito deja a todo usuario de Google
+  # con email_verified = false, y notification-service se salta a quien no tiene
+  # el correo verificado: no le llegaba ningun aviso a nadie que entrara con
+  # Google. Google si lo manda verificado; se copia en cada inicio de sesion.
   attribute_mapping = {
-    email    = "email"
-    username = "sub"
+    email          = "email"
+    email_verified = "email_verified"
+    username       = "sub"
   }
 }
 
