@@ -2,11 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/shared/components/BaseButton.vue'
-import BandejaCorreos from '@/modules/admin/components/BandejaCorreos.vue'
-import PanelKinesis from '@/modules/admin/components/PanelKinesis.vue'
-import ProbarFlujo2 from '@/modules/admin/components/ProbarFlujo2.vue'
+import PestanaAvisos from '@/modules/admin/components/PestanaAvisos.vue'
+import PestanaIngesta from '@/modules/admin/components/PestanaIngesta.vue'
+import PestanaKinesis from '@/modules/admin/components/PestanaKinesis.vue'
 import ReglasTopico from '@/modules/admin/components/ReglasTopico.vue'
-import SeguirBarrido from '@/modules/admin/components/SeguirBarrido.vue'
 import TablaColas from '@/modules/admin/components/TablaColas.vue'
 import { FLUJOS, esDeUnFlujo, sinPrefijo } from '@/modules/admin/data/flujos'
 import * as api from '@/modules/admin/services/mensajeria.service'
@@ -15,11 +14,12 @@ import * as api from '@/modules/admin/services/mensajeria.service'
 // los mensajes apartados en una DLQ y su redrive. Toda la logica y la
 // validacion viven en el gateway (T11); aca se muestra lo que responde.
 //
-// Desde el 02-12 es una pagina con tres pestañas, una por flujo: arriba tres
-// tarjetas con el estado de cada uno, y al elegir una se ve solo ese flujo con
-// todo lo suyo (el 1 con «Seguir un barrido», el 2 con la prueba y los correos,
-// el 3 con Kinesis en vivo). Antes era una sola pagina larguisima. La pestaña
-// queda en la URL (#ingesta, #avisos, #kinesis) para recargar o enlazarla.
+// Desde el 02-12 son tres pestañas, una por flujo: arriba tres tarjetas con el
+// estado de cada uno, y al elegir una se ve su MAPA en vivo (cajas y flechas
+// con los números de AWS) y debajo solo lo que sirve para operarlo: los
+// barridos por tienda, la prueba del exchange y los correos, los precios que
+// cambiaron. La explicación en texto queda plegada al final. La pestaña queda
+// en la URL (#ingesta, #avisos, #kinesis) para recargar o enlazarla.
 //
 // El panel solo mira: colas, topicos y reglas son de Terraform
 // (infra/mensajeria/topologia.json). El redrive se queda: mueve mensajes, no
@@ -70,7 +70,7 @@ async function cargar() {
   }
 }
 
-// Solo los contadores, para la tarjeta de Kinesis. El detalle lo trae PanelKinesis.
+// Solo los contadores, para la tarjeta de Kinesis. El detalle lo trae PestanaKinesis.
 async function cargarKinesis() {
   try {
     kinesis.value = await api.verKinesis(1)
@@ -116,26 +116,8 @@ function estadoDe(p) {
   return { cifras, alerta: enDlq > 0 }
 }
 
-// ── Mensajes apartados (DLQ) y redrive ────────────────────────────────────
-const revisando = ref(null)
-const mensajes = ref([])
-const errorMensajes = ref('')
+// ── Redrive de una DLQ (lo pide ResumenDlq) ──────────────────────────────
 const ocupado = ref(false)
-// El visor se abre bajo la tabla de la pestaña donde se pidió.
-const revisandoAca = computed(() => revisando.value && flujo.value.colas.includes(sinPrefijo(revisando.value)))
-const revisandoSuelta = computed(() => revisando.value && !esDeUnFlujo(revisando.value))
-
-async function verMensajes(cola) {
-  revisando.value = cola
-  mensajes.value = []
-  errorMensajes.value = ''
-  try {
-    mensajes.value = await api.verMensajes(cola)
-  } catch (e) {
-    errorMensajes.value = api.leerError(e).mensaje
-  }
-}
-
 async function reprocesar(dlq) {
   ocupado.value = true
   aviso.value = ''
@@ -146,7 +128,6 @@ async function reprocesar(dlq) {
         ? `Redrive en curso: los mensajes de ${dlq} vuelven a ${r.destino}.`
         : `${r.mensajesMovidos} mensaje(s) de ${dlq} devuelto(s) a ${r.destino}.`
     await cargar()
-    if (revisando.value === dlq) await verMensajes(dlq)
   } catch (e) {
     aviso.value = api.leerError(e).mensaje
   } finally {
@@ -154,18 +135,6 @@ async function reprocesar(dlq) {
   }
 }
 
-// El motivo de cada mensaje apartado, agrupado: «23 × política: …».
-const motivos = computed(() => {
-  const cuenta = new Map()
-  for (const m of mensajes.value) {
-    const k = m.diagnostico['error-reason'] ?? 'sin diagnóstico'
-    cuenta.set(k, (cuenta.get(k) ?? 0) + 1)
-  }
-  return [...cuenta.entries()].sort((a, b) => b[1] - a[1])
-})
-
-// El correo que acaba de generar «Probar el flujo 2»: la bandeja lo abre.
-const correoDePrueba = ref(null)
 </script>
 
 <template>
@@ -215,94 +184,47 @@ const correoDePrueba = ref(null)
     <!-- ═════════ La pestaña elegida ═════════ -->
     <section :id="`panel-${pestana.id}`" :key="pestana.id" role="tabpanel" :aria-labelledby="`tab-${pestana.id}`"
       class="contenido">
-      <h2 class="titulo">{{ flujo.titulo }}</h2>
-      <p class="resumen">{{ flujo.resumen }}</p>
-      <details class="plegable">
-        <summary>Paso a paso</summary>
+      <PestanaIngesta v-if="pestana.id === 'ingesta'" :colas="colas" :ocupado="ocupado" @redrive="reprocesar" />
+      <PestanaAvisos v-else-if="pestana.id === 'avisos'" :colas="colas" :topicos="topicos" :ocupado="ocupado"
+        :actualizado="actualizado" @redrive="reprocesar" />
+      <PestanaKinesis v-else :colas="colas" :ocupado="ocupado" @redrive="reprocesar" />
+
+      <!-- La explicación, para quien la quiera: plegada, al final. -->
+      <details class="como">
+        <summary>¿Cómo funciona? · {{ flujo.titulo }}</summary>
+        <p>{{ flujo.resumen }}</p>
         <ol>
           <li v-for="paso in flujo.pasos" :key="paso">{{ paso }}</li>
         </ol>
-      </details>
-      <details v-if="flujo.porQue" class="plegable">
-        <summary>¿Por qué Kinesis y no otra cola?</summary>
-        <ul>
-          <li v-for="[titulo, texto] in flujo.porQue" :key="titulo"><strong>{{ titulo }}.</strong> {{ texto }}</li>
-        </ul>
-      </details>
-
-      <!-- Avisos: el exchange va primero, es lo que se explica. -->
-      <template v-if="pestana.id === 'avisos'">
-        <h3 class="sub">El exchange: reglas de distribución</h3>
-        <p class="exchange">
-          <strong>¿Dónde está el «exchange»?</strong> SQS no tiene exchange: es solo una cola. En AWS ese papel lo
-          cumple el <strong>tópico SNS</strong>. Igual que un exchange de RabbitMQ, recibe cada mensaje una sola vez y
-          lo copia a las colas suscritas; la <em>filter policy</em> de cada suscripción hace de <em>binding</em>
-          (decide qué copia llega a qué cola). Es un reparto <em>fanout</em> con filtro, que en RabbitMQ sería un
-          exchange <em>headers</em>: se filtra por los atributos del mensaje (<code>type</code>,
-          <code>discountPct</code>), no por el cuerpo.
-        </p>
-        <ReglasTopico v-for="t in topicosDe(flujo)" :key="t.nombre" :topico="t" />
-
-        <h3 class="sub">Probar el flujo 2</h3>
-        <p class="muted">
-          Publica un cambio inventado en el tópico, como lo haría product-service, y mira si la regla lo deja pasar.
-          Si pasa, el correo llega de verdad a tu Gmail y se abre en la bandeja de abajo.
-        </p>
-        <ProbarFlujo2 @correo="correoDePrueba = $event" />
-      </template>
-
-      <PanelKinesis v-if="pestana.id === 'kinesis'" />
-
-      <h3 class="sub">Colas</h3>
-      <TablaColas :colas="colasDe(flujo)" :ocupado="ocupado" :revisando="revisando"
-        @ver="verMensajes" @redrive="reprocesar" />
-
-      <div v-if="revisandoAca" class="visor">
-        <div class="visor__cabeza">
-          <h3>Mensajes en <code>{{ revisando }}</code></h3>
-          <BaseButton variante="texto" tamano="chico" @click="revisando = null">Cerrar</BaseButton>
-        </div>
-        <p class="muted">Se leen sin borrarlos. SQS entrega una muestra de hasta 10 por lectura.</p>
-        <p v-if="errorMensajes" role="alert" class="error">{{ errorMensajes }}</p>
-        <p v-else-if="!mensajes.length" class="muted">No hay mensajes.</p>
-        <template v-else>
-          <ul class="motivos">
-            <li v-for="[motivo, cuantos] in motivos" :key="motivo"><b>{{ cuantos }} ×</b> {{ motivo }}</li>
-          </ul>
-          <ul class="mensajes">
-            <li v-for="m in mensajes" :key="m.messageId">
-              <dl v-if="Object.keys(m.diagnostico).length">
-                <template v-for="clave in ['error-type', 'error-reason', 'failed-by', 'failed-at']" :key="clave">
-                  <dt>{{ clave }}</dt>
-                  <dd>{{ m.diagnostico[clave] ?? '—' }}</dd>
-                </template>
-              </dl>
-              <details>
-                <summary>Ver el mensaje · recibido {{ m.vecesRecibido }} vez/veces</summary>
-                <pre>{{ m.cuerpo }}</pre>
-              </details>
-            </li>
+        <template v-if="flujo.porQue">
+          <p><strong>¿Por qué Kinesis y no otra cola?</strong></p>
+          <ul>
+            <li v-for="[titulo, texto] in flujo.porQue" :key="titulo"><strong>{{ titulo }}.</strong> {{ texto }}</li>
           </ul>
         </template>
-      </div>
-
-      <SeguirBarrido v-if="pestana.id === 'ingesta'" class="extra" />
-      <BandejaCorreos v-if="pestana.id === 'avisos'" id="correos" class="extra" :actualizado="actualizado"
-        :destacado="correoDePrueba" />
+        <template v-if="pestana.id === 'avisos'">
+          <p>
+            <strong>¿Dónde está el «exchange»?</strong> SQS no tiene exchange: es solo una cola. Ese papel lo cumple
+            el <strong>tópico SNS</strong>: recibe cada mensaje una vez y lo copia a las colas suscritas, y la
+            <em>filter policy</em> de cada suscripción hace de <em>binding</em>. Es un <em>fanout</em> con filtro,
+            como un exchange <em>headers</em> de RabbitMQ: filtra por los atributos (<code>type</code>,
+            <code>discountPct</code>), no por el cuerpo.
+          </p>
+          <ReglasTopico v-for="t in topicosDe(flujo)" :key="t.nombre" :topico="t" />
+        </template>
+      </details>
     </section>
 
     <!-- Lo que exista fuera de los flujos: hoy nada, todo es de Terraform. -->
     <section v-if="colasSueltas.length || topicosSueltos.length" class="sueltas">
       <h2>Fuera de los flujos</h2>
       <p class="muted">Recursos que no son de ningún flujo: probablemente creados a mano.</p>
-      <TablaColas v-if="colasSueltas.length" :colas="colasSueltas" :ocupado="ocupado" :revisando="revisando"
-        @ver="verMensajes" @redrive="reprocesar" />
+      <TablaColas v-if="colasSueltas.length" :colas="colasSueltas" :ocupado="ocupado" :revisando="null"
+        @redrive="reprocesar" />
       <ReglasTopico v-for="t in topicosSueltos" :key="t.nombre" :topico="t" />
-      <p v-if="revisandoSuelta" class="muted">Mensajes en <code>{{ revisando }}</code>: {{ mensajes.length }}.</p>
     </section>
     <p class="pie muted">
-      Este panel solo mira: colas, tópicos y reglas los maneja Terraform. Para cambiar algo se edita
-      <code>infra/mensajeria/topologia.json</code> y se corre <code>./tools/tf.sh subir &lt;tu-nombre&gt;</code>.
+      Este panel solo mira: colas, tópicos y reglas los maneja Terraform (<code>infra/mensajeria/topologia.json</code>).
     </p>
   </section>
 </template>
@@ -346,30 +268,13 @@ const correoDePrueba = ref(null)
 
 /* ——— el contenido de la pestaña ——— */
 .contenido { margin-top: var(--cep-sp-6); padding-top: var(--cep-sp-6); border-top: 1px solid var(--cep-line); }
-.titulo { margin: 0; }
-.resumen { max-width: 75ch; }
-.sub { margin-top: var(--cep-sp-8); }
-.plegable { margin-top: var(--cep-sp-2); max-width: 85ch; }
-.plegable summary { cursor: pointer; font-weight: 600; }
-.plegable ol, .plegable ul { display: grid; gap: var(--cep-sp-1); padding-left: var(--cep-sp-6); }
-.exchange { margin: var(--cep-sp-2) 0 var(--cep-sp-3); padding: var(--cep-sp-3); border-left: 3px solid var(--cep-accent); background: var(--cep-sunken); border-radius: var(--cep-r-sm); max-width: 85ch; }
-.extra { margin-top: var(--cep-sp-10); padding-top: var(--cep-sp-6); border-top: 1px dashed var(--cep-line); }
-code, pre { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); }
-pre { overflow-x: auto; padding: var(--cep-sp-3); background: var(--cep-sunken); border-radius: var(--cep-r-md); }
+code { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); }
 
-/* ——— visor de una DLQ ——— */
-.visor { margin-top: var(--cep-sp-4); padding: var(--cep-sp-4); border: 1px solid var(--cep-line); border-radius: var(--cep-r-lg); background: var(--cep-surface); }
-.visor__cabeza { display: flex; justify-content: space-between; align-items: center; gap: var(--cep-sp-2); }
-.visor__cabeza h3 { margin: 0; }
-.motivos { list-style: none; padding: 0; margin: var(--cep-sp-3) 0; display: grid; gap: var(--cep-sp-1); }
-.motivos li { font-size: var(--cep-fs-sm); padding: var(--cep-sp-1) var(--cep-sp-2); background: var(--cep-sunken); border-radius: var(--cep-r-sm); }
-.mensajes { list-style: none; padding: 0; display: grid; gap: var(--cep-sp-2); max-height: 28rem; overflow-y: auto; }
-.mensajes li { padding: var(--cep-sp-3); border: 1px solid var(--cep-line); border-radius: var(--cep-r-md); }
-.mensajes summary { cursor: pointer; font-size: var(--cep-fs-sm); color: var(--cep-muted); margin-top: var(--cep-sp-2); }
-dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: var(--cep-sp-1) var(--cep-sp-3); margin: 0; }
-dt { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); color: var(--cep-muted); }
-dd { margin: 0; overflow-wrap: anywhere; }
 
 .sueltas { margin-top: var(--cep-sp-10); padding-top: var(--cep-sp-4); border-top: 1px solid var(--cep-line); }
 .pie { margin-top: var(--cep-sp-10); font-size: var(--cep-fs-sm); }
+.como { margin-top: var(--cep-sp-10); padding: var(--cep-sp-3) var(--cep-sp-4); border: 1px dashed var(--cep-line-fuerte); border-radius: var(--cep-r-lg); }
+.como summary { cursor: pointer; font-weight: 600; }
+.como p, .como ol, .como ul { max-width: 85ch; }
+.como ol, .como ul { display: grid; gap: var(--cep-sp-1); padding-left: var(--cep-sp-6); }
 </style>

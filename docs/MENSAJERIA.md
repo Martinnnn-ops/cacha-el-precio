@@ -333,22 +333,25 @@ en [CONTEXTO](CONTEXTO.md#deuda-abierta).
 **Pantalla (T12):** `/admin/mensajeria` en el frontend (`frontend/src/modules/admin/`), enlazada en el menú
 de la cuenta solo para el grupo `admin`. Desde el 02-12 son **tres pestañas, una por flujo**: arriba
 tres tarjetas con el estado de cada uno (Ingesta: en cola y en DLQ; Avisos: tópicos, por enviar y en DLQ;
-Kinesis: lecturas en 24 h y en DLQ) y un punto rojo si su DLQ tiene mensajes. Al elegir una se ve solo
-ese flujo; la pestaña queda en la URL (`#ingesta`, `#avisos`, `#kinesis`).
+Kinesis: lecturas en 24 h y en DLQ) y un punto rojo si su DLQ tiene mensajes. La pestaña queda en la URL
+(`#ingesta`, `#avisos`, `#kinesis`).
 
-Cada pestaña lleva su resumen, el «paso a paso» plegable y la tabla de colas (cada DLQ bajo su cola, con
-«Ver mensajes», que agrupa los motivos de falla con su conteo, y el redrive). Además:
+Cada pestaña abre con el **mapa del flujo** (`MapaFlujo.vue`): cajas para servicios, colas, tópicos y el
+stream, con su número en vivo y la DLQ como insignia, y flechas con la regla escrita encima. Debajo va
+solo lo que sirve para operarlo:
 
-1. **Ingesta:** **Seguir un barrido** por su `correlationId`.
-2. **Avisos:** el recuadro **«¿Dónde está el exchange?»**, las reglas de cada tópico (el filtro dicho en
-   palabras y el JSON a un clic), **«Probar el flujo 2»** (bajó 30% → llega correo; bajó 5% → la regla lo
-   filtra; se agotó → llega correo, con una barra de cuatro pasos que avanza sola) y la **bandeja de
-   correos**, que abre sola el de la prueba y dice si salió por Gmail o solo se registró.
-3. **Kinesis:** «¿Por qué Kinesis y no otra cola?» plegable y **En vivo** (01-12): stream, checkpoint,
-   procesados, precios que cambiaron y fuera de lo habitual, con enlace a la ficha.
+1. **Ingesta:** el **último barrido de cada tienda** (ofertas guardadas, precios a Kinesis, cambios
+   publicados, cuánto duró) y, al rastrear uno, su `correlationId` con el comando para los logs.
+2. **Avisos:** el mapa es el **exchange**: los dos tópicos SNS reparten a sus colas y cada flecha lleva
+   la *filter policy* de su suscripción, leída de AWS. **«Probar el exchange»** (bajó 30%, bajó 5%, se
+   agotó) ilumina el recorrido en el mapa: verde por donde pasó, ✗ roja en la regla que lo frenó y, cuando
+   aparece el correo, hasta Gmail. Debajo, los **correos enviados** con su vista previa.
+3. **Kinesis:** el mapa con el stream, el lector (y su marcador), el historial y el precio habitual;
+   debajo, los **precios que cambiaron** y los que están **fuera de lo habitual**, con enlace a la ficha.
 
-Lo que no es de ningún flujo solo aparece si existe (hoy nada: todo es de Terraform). El plano dibujado
-(`DiagramaFlujos`) se quitó el 02-12: repetía los flujos 1 y 2.
+Una DLQ con mensajes aparece bajo el mapa con los motivos agrupados y su conteo; el redrive solo se ofrece
+si alguno es pasajero. La explicación en texto (paso a paso, por qué Kinesis, dónde está el exchange y las
+reglas en tabla) queda plegada al final de cada pestaña, en «¿Cómo funciona?».
 
 Hasta el 17-11 había una sección **Administrar** para crear colas, tópicos y reglas y borrarlas
 escribiendo el nombre. Se quitó junto con las rutas de escritura.

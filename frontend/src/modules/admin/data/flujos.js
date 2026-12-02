@@ -63,7 +63,7 @@ export const FLUJOS = [
       'Un aviso que no se puede procesar termina en cep-notificaciones-dlq con su diagnóstico.',
       'Un segundo tópico, cep-cuentas, reparte a la misma cola: cuando alguien entra por primera vez, el gateway publica cuenta.creada y le llega el correo de bienvenida (una sola vez: el eventId sale de su cuenta).',
     ],
-    colas: ['notificaciones', 'notificaciones-dlq', 'auditoria-precios'],
+    colas: ['notificaciones', 'notificaciones-dlq', 'auditoria-precios', 'auditoria-precios-dlq'],
     topicos: ['cambios-oferta', 'cuentas'],
   },
   {
