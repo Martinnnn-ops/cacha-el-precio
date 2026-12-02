@@ -45,5 +45,10 @@ public sealed class AuditoriaProxy(HttpClient client)
             if (!string.IsNullOrWhiteSpace(correlationId)) q += $"&correlationId={Uri.EscapeDataString(correlationId)}";
             return p.ReenviarAsync(q, ct);
         });
+
+        // Flujo 3 (Kinesis): el stream, el marcador del lector y los precios que
+        // salieron de ahí. También vive en product-service, que es quien lee el stream.
+        admin.MapGet("/kinesis", (int? limite, AuditoriaProxy p, CancellationToken ct) =>
+            p.ReenviarAsync($"internal/kinesis?limite={Math.Clamp(limite ?? 15, 1, 100)}", ct));
     }
 }
