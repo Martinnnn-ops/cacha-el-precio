@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 
 import { useComparadorStore } from '@/modules/comparador/store/comparador.store'
-import { IDS_PARTES, parteDeProducto } from '@/modules/outfits/data/partes'
+import { IDS_PARTES, parteDeProducto, vaEnUnOutfit } from '@/modules/outfits/data/partes'
 import { precioMasBajo } from '@/shared/utils/precios'
 
 // Rellena una plantilla con prendas reales del catálogo.
@@ -12,10 +12,13 @@ import { precioMasBajo } from '@/shared/utils/precios'
 export function useOutfitArmado() {
   const catalogo = useComparadorStore()
 
-  // La prenda más barata de una parte, opcionalmente acotada a unas categorías.
-  function masBarataDe(parte, categorias) {
-    const candidatas = catalogo.productos.filter((p) => {
+  // La prenda más barata de una parte, opcionalmente acotada a unas categorías
+  // y a un género (las unisex sirven para los dos). Sin género, mezclaba un
+  // polerón de mujer con una sandalia de hombre en el mismo outfit.
+  function masBarataDe(parte, categorias, genero = '', excluir = []) {
+    const deLaParte = catalogo.productos.filter((p) => {
       if (parteDeProducto(p) !== parte) return false
+      if (!vaEnUnOutfit(p, excluir)) return false
 
       if (!categorias?.length) return true
 
@@ -23,6 +26,10 @@ export function useOutfitArmado() {
         (c) => c.toLowerCase() === p.categoria.trim().toLowerCase(),
       )
     })
+    // Primero las del género (y las unisex); si no hay, las de género
+    // desconocido. Nunca las del otro género.
+    const delGenero = genero ? deLaParte.filter((p) => [genero, 'Unisex'].includes(p.genero)) : deLaParte
+    const candidatas = delGenero.length > 0 ? delGenero : deLaParte.filter((p) => !p.genero)
 
     // Sin oferta con stock no sirve: no se puede comprar.
     const conPrecio = candidatas
@@ -36,18 +43,18 @@ export function useOutfitArmado() {
   }
 
   /** Plantilla automática → ids por parte. */
-  function armarAutomatica(plantilla) {
+  function armarAutomatica(plantilla, genero) {
     const prendas = {}
-    const especifica = Object.keys(plantilla.porParte ?? {}).length > 0
+    const porParte = plantilla.porParte ?? {}
+    const especifica = Object.keys(porParte).length > 0
 
     IDS_PARTES.forEach((parte) => {
-      const categorias = plantilla.porParte?.[parte]
+      // Una plantilla solo usa las partes que nombra (null = cualquier
+      // categoría de esa parte); la que no nombra ninguna coge de todas.
+      if (especifica && !(parte in porParte)) return
+      const categorias = porParte[parte]
 
-      // Una plantilla que nombra categorías sólo usa esas partes; la que no
-      // nombra ninguna ("Lo más barato") coge de todas.
-      if (especifica && !categorias) return
-
-      const producto = masBarataDe(parte, categorias)
+      const producto = masBarataDe(parte, categorias, genero, plantilla.excluir)
 
       if (producto) prendas[parte] = producto.id
     })
@@ -68,8 +75,8 @@ export function useOutfitArmado() {
     return prendas
   }
 
-  function armar(plantilla) {
-    return plantilla.prendas ? armarFija(plantilla) : armarAutomatica(plantilla)
+  function armar(plantilla, genero = '') {
+    return plantilla.prendas ? armarFija(plantilla) : armarAutomatica(plantilla, genero)
   }
 
   // Resumen de un outfit ya armado, para pintarlo en la galería.

@@ -97,7 +97,7 @@ public static class PlantillaCorreo
         return correo with { Para = "ejemplo@cachaelprecio.cl" };
     }
 
-    // El correo de bienvenida: sale la primera vez que alguien entra con Google
+    // El correo de bienvenida: sale cuando alguien crea su cuenta con Google
     // (evento cuenta.creada del topico cep-cuentas). Mismo marco que los avisos.
     public static CorreoSalida Bienvenida(string sitioUrl)
     {
@@ -148,7 +148,7 @@ public static class PlantillaCorreo
                     </table>
                   </td></tr>
                   <tr><td style="padding:16px 8px 0;font-size:12px;line-height:1.5;color:{Suave}">
-                    Recibes este correo una sola vez, porque entraste por primera vez con tu cuenta de Google.
+                    Recibes este correo una sola vez, porque acabas de crear tu cuenta con Google.
                   </td></tr>
                 </table>
               </td></tr>
@@ -166,7 +166,7 @@ public static class PlantillaCorreo
 
             {sitioUrl}
 
-            Recibes este correo una sola vez, porque entraste por primera vez con tu cuenta de Google.
+            Recibes este correo una sola vez, porque acabas de crear tu cuenta con Google.
             """;
 
         return new CorreoSalida("", "Te damos la bienvenida a Cacha el Precio", html, texto);

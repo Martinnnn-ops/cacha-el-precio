@@ -2,6 +2,21 @@
 
 Última actualización: 30-11-2026.
 
+## 01-12 (noche) · Pulido del armario, la portada y la ficha — Martín
+
+- **La bienvenida, solo al registrarse:** notification-service mira cuándo se creó la cuenta en
+  Cognito y no la manda si pasaron más de 15 minutos. Probado: llegó por Gmail una sola vez.
+- **Armario:** la zona sale de la primera prenda que nombra el nombre («Polerón… con Gorro» ya no
+  cae en Cabeza; 47 prendas cambian de zona). Mujer y Hombre muestran solo lo suyo; el «Unisex» que
+  el scraper pone cuando no sabe queda solo en «Todos». La pestaña elegida no desaparece en 0 y el
+  mensaje vacío ofrece «Ver todo» y «Quitar filtros».
+- **Outfits listos:** por género (Mujer/Hombre), con foto y precio por pieza, sin disfraces, gorros
+  de natación ni pantuflas; la oficina sin ropa deportiva. Se quitó la combinación fija (eran
+  cuatro poleras).
+- **Portada:** Recientes → Ofertas del día → Vístete completo → Más vistos.
+- **Ficha:** sin el anuncio de arriba de la descripción; historial con cifras (más bajo, más alto,
+  días), escala legible con el precio plano, relleno suave y veredicto en un sello.
+
 ## 01-12 · Repaso antes de la EFT: tres bugs que habrían roto la demo — Martín
 
 Se prendió AWS y se recorrió la demo de punta a punta (página, panel, Grafana, Kinesis, correo).

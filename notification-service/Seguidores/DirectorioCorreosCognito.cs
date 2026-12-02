@@ -14,6 +14,23 @@ public sealed class DirectorioCorreosCognito(
 {
     private static readonly TimeSpan Ttl = TimeSpan.FromHours(1);
     private readonly ConcurrentDictionary<string, (string? Correo, DateTimeOffset Expira)> cache = new();
+    private readonly ConcurrentDictionary<string, DateTimeOffset?> creadas = new();
+
+    public async Task<DateTimeOffset?> CreadaEnAsync(string sub, CancellationToken ct)
+    {
+        if (creadas.TryGetValue(sub, out var guardada)) return guardada;
+        var r = await cognito.ListUsersAsync(new ListUsersRequest
+        {
+            UserPoolId = poolId,
+            Filter = $"sub = \"{sub}\"",
+            Limit = 1
+        }, ct);
+        DateTimeOffset? creada = r.Users.FirstOrDefault()?.UserCreateDate is DateTime d
+            ? new DateTimeOffset(DateTime.SpecifyKind(d, DateTimeKind.Utc))
+            : null;
+        creadas[sub] = creada;
+        return creada;
+    }
     private readonly string poolId = config["COGNITO_USER_POOL_ID"] ?? "";
 
     public async Task<string?> ObtenerCorreoAsync(string sub, CancellationToken ct)

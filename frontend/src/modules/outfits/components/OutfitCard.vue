@@ -2,20 +2,22 @@
 import { computed } from 'vue'
 
 import { useOutfitArmado } from '@/modules/outfits/composables/useOutfitArmado'
-import { nombreParte } from '@/modules/outfits/data/partes'
+import { nombreCortoParte } from '@/modules/outfits/data/partes'
 import BaseButton from '@/shared/components/BaseButton.vue'
 import BaseTicket from '@/shared/components/BaseTicket.vue'
 import { formatearPrecio } from '@/shared/utils/formato'
 
 const props = defineProps({
   plantilla: { type: Object, required: true },
+  // 'Mujer' u 'Hombre': las prendas salen de ese género (y las unisex).
+  genero: { type: String, default: '' },
 })
 
 defineEmits(['usar'])
 
 const { armar, resumir } = useOutfitArmado()
 
-const prendas = computed(() => armar(props.plantilla))
+const prendas = computed(() => armar(props.plantilla, props.genero))
 const resumen = computed(() => resumir(prendas.value))
 </script>
 
@@ -26,10 +28,19 @@ const resumen = computed(() => resumir(prendas.value))
     <h3 class="display outfit__nombre">{{ plantilla.nombre }}</h3>
     <p class="outfit__descripcion">{{ plantilla.descripcion }}</p>
 
+    <!-- Cada pieza con su foto: el outfit se ve, no solo se lee. -->
     <ul v-if="resumen.piezas.length > 0" class="outfit__piezas">
-      <li v-for="{ parte, producto } in resumen.piezas" :key="parte">
-        <span class="mono outfit__parte">{{ nombreParte(parte) }}</span>
-        <span class="outfit__prenda">{{ producto.nombre }}</span>
+      <li v-for="{ parte, producto, oferta } in resumen.piezas" :key="parte">
+        <img v-if="producto.imagen" :src="producto.imagen" :alt="producto.nombre" class="outfit__foto"
+          loading="lazy" width="44" height="44" />
+        <span v-else class="outfit__foto outfit__foto--vacia" aria-hidden="true" />
+        <span class="outfit__texto">
+          <span class="mono outfit__parte">{{ nombreCortoParte(parte) }}</span>
+          <RouterLink v-if="producto.slug" :to="`/producto/${producto.slug}`" class="outfit__prenda"
+            :title="producto.nombre">{{ producto.nombre }}</RouterLink>
+          <span v-else class="outfit__prenda" :title="producto.nombre">{{ producto.nombre }}</span>
+        </span>
+        <span class="mono outfit__precio">{{ formatearPrecio(oferta.precio) }}</span>
       </li>
     </ul>
 
@@ -91,19 +102,49 @@ const resumen = computed(() => resumir(prendas.value))
 .outfit__piezas li {
   display: flex;
   gap: var(--cep-sp-2);
-  align-items: baseline;
+  align-items: center;
   font-size: var(--cep-fs-sm);
 }
-.outfit__parte {
+.outfit__foto {
   flex: none;
-  width: 62px;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: var(--cep-r-xs);
+  background: #fff;
+  border: 1px solid var(--cep-line);
+}
+.outfit__foto--vacia {
+  background: var(--cep-sunken);
+}
+.outfit__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.outfit__parte {
   font-size: var(--cep-fs-2xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--cep-muted);
 }
+/* Una línea con «…»: el nombre completo queda en el title y en la ficha. */
 .outfit__prenda {
   min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: inherit;
+  text-decoration: none;
+}
+a.outfit__prenda:hover {
+  text-decoration: underline;
+}
+.outfit__precio {
+  flex: none;
+  font-size: var(--cep-fs-xs);
+  font-variant-numeric: tabular-nums;
 }
 .outfit__vacio,
 .outfit__faltan {

@@ -16,7 +16,6 @@ import GraficoPrecios from '@/modules/comparador/components/GraficoPrecios.vue'
 import PrecioHabitual from '@/modules/comparador/components/PrecioHabitual.vue'
 import { useTiendas } from '@/modules/comparador/composables/useTiendas'
 import SelloDescuento from '@/modules/comparador/components/SelloDescuento.vue'
-import AdSlot from '@/shared/components/AdSlot.vue'
 import BaseButton from '@/shared/components/BaseButton.vue'
 import MigasDePan from '@/shared/components/MigasDePan.vue'
 import BaseTicket from '@/shared/components/BaseTicket.vue'
@@ -166,9 +165,6 @@ const variosColores = computed(
 
 // La marca no siempre viene (la API no la guarda). Sin este guard el eyebrow
 // salía como " · Poleras", con el separador colgando al principio.
-// Hueco de anuncio de la ficha: la columna del dinero es donde más tiempo se
-// mira, así que es donde un anuncio vale algo sin estorbar la lectura.
-const BLOQUE_FICHA = import.meta.env.VITE_ADSENSE_SLOT_FICHA ?? ''
 
 const minimo = computed(() => minimoHistorico(producto.value))
 
@@ -332,9 +328,9 @@ const subtitulo = computed(() =>
       <!-- ——— dónde comprarla: el bloque que resuelve la visita ——— -->
       <EligeTuTienda :ofertas="ofertasDelModelo" :comparando="comparando" />
 
-      <!-- Pausa editorial después de resolver la compra. Nunca se interpone
-           entre el nombre del producto y sus precios o tallas. -->
-      <AdSlot :bloque="BLOQUE_FICHA" :alto="96" class="detalle__anuncio" />
+      <!-- Aquí iba un anuncio (BLOQUE_FICHA). Se quitó el 01-12: quedaba
+           metido entre la compra y el historial de precios. La ficha conserva
+           solo el anuncio del cierre de la página (DefaultLayout). -->
 
       <!-- ——— características ——— -->
       <section v-if="tieneFicha" class="bloque">
@@ -475,9 +471,6 @@ const subtitulo = computed(() =>
     padding-left: var(--cep-sp-6);
     border-left: 1px dashed var(--cep-line-media);
   }
-}
-.detalle__anuncio {
-  margin-top: var(--cep-sp-10);
 }
 
 /* ——— bloques de la ficha ——— */

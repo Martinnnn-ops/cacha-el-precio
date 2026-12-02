@@ -28,6 +28,10 @@ public sealed class ServicioNotificaciones(
     // Llega por otro topico (cep-cuentas) a la misma cola: el gateway lo publica
     // cuando alguien entra con Google. Va a una sola persona, la del evento.
     public const string TipoBienvenida = "cuenta.creada";
+
+    // Cuánto puede pasar entre que se crea la cuenta y el primer inicio de
+    // sesión para contar como registro (Google crea la cuenta en ese mismo paso).
+    public static readonly TimeSpan VentanaRegistro = TimeSpan.FromMinutes(15);
     private readonly string sitioUrl = (config["SITIO_URL"] ?? "https://www.cacha-el-precio.com").TrimEnd('/');
 
     public async Task ProcesarAsync(string cuerpo, int intento, CancellationToken ct)
@@ -43,7 +47,16 @@ public sealed class ServicioNotificaciones(
         {
             // Un solo destinatario: quien entro. El eventId sale de su sub, asi que
             // aunque entre mil veces el correo se manda una (YaEnviadoAsync, abajo).
-            subs = [LeerSub(sobre)];
+            string sub = LeerSub(sobre);
+            // Solo al registrarse: el gateway publica en cada inicio de sesión, y
+            // a una cuenta que ya existía no se le da la bienvenida (01-12).
+            DateTimeOffset? creada = await directorio.CreadaEnAsync(sub, ct);
+            if (creada is not null && sobre.OccurredAt - creada.Value > VentanaRegistro)
+            {
+                log.LogInformation("La cuenta {Sub} se creó el {Creada:u}: no es un registro, no hay bienvenida", sub, creada);
+                return;
+            }
+            subs = [sub];
             plantilla = PlantillaCorreo.Bienvenida(sitioUrl);
             if (trazas is not null) await trazas.AnotarAsync("bienvenida-recibida", ct);
         }

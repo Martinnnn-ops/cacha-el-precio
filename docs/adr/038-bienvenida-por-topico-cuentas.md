@@ -32,7 +32,8 @@ de sesión de cada persona.
 - El gateway publica `cuenta.creada` v1 en `cep-cuentas` con `data = { sub }` y el atributo `type`.
 - `cep-cuentas` tiene una suscripción a `cep-notificaciones` con filtro `type = cuenta.creada`.
   Todo declarado en `topologia.json` y creado por Terraform, como el resto.
-- notification-service reconoce el tipo y le manda la bienvenida solo a ese `sub`.
+- notification-service reconoce el tipo y le manda la bienvenida solo a ese `sub`, y solo si la
+  cuenta se creó hace menos de 15 minutos (la consulta a Cognito que ya hacía para el correo).
 - **Una sola vez por persona sin guardar nada nuevo:** el `eventId` sale del `sub`
   (SHA-256, siempre el mismo), y la idempotencia que ya existía (`YaEnviado(eventId, sub)`)
   descarta las repeticiones.
@@ -45,8 +46,9 @@ de sesión de cada persona.
 - 🔴 El gateway publica en **cada** inicio de sesión: un mensaje SNS y uno SQS por entrada, aunque
   solo el primero termine en correo. Con el tráfico del proyecto no importa; con mucho, convendría
   recordar en el gateway quién ya fue saludado.
-- 🔴 Las cuentas que ya existían reciben la bienvenida la próxima vez que entren (no hay forma de
-  distinguir «primera vez» sin guardar estado). Se acepta: son las del equipo.
+- ✅ **Solo al registrarse** (ajuste del 01-12): notification-service le pregunta a Cognito cuándo
+  se creó la cuenta (`UserCreateDate`) y, si pasaron más de 15 minutos antes del evento, no manda
+  nada. Antes, una cuenta que ya existía la recibía en su siguiente entrada.
 - 🟠 Si la publicación falla, la persona entra igual y no recibe bienvenida, y no se reintenta hasta
   su próxima entrada.
 

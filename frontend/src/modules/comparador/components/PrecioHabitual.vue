@@ -86,47 +86,48 @@ const otras = computed(() =>
   <div v-if="referencia" class="habitual">
     <!-- veredicto con rango -->
     <div v-if="veredicto" class="habitual__veredicto" :class="`habitual--${veredicto.clase}`">
-      <p class="habitual__titulo">
-        <span class="habitual__punto" aria-hidden="true" />
-        {{ veredicto.titulo }}
+      <div class="habitual__cabecera">
+        <span class="habitual__sello">
+          <span class="habitual__punto" aria-hidden="true" />{{ veredicto.titulo }}
+        </span>
         <span class="muted habitual__frase">{{ veredicto.frase }}</span>
-      </p>
-
-      <p class="habitual__texto">
-        En <b>{{ nombreTienda(referencia.tienda) }}</b> esta prenda suele costar entre
-        <b class="mono">{{ formatearPrecio(referencia.habitual.piso) }}</b> y
-        <b class="mono">{{ formatearPrecio(referencia.habitual.techo) }}</b>. Hoy está a
-        <b class="mono">{{ formatearPrecio(referencia.precio) }}</b>.
-      </p>
+      </div>
 
       <div
         class="barra"
         role="img"
         :aria-label="`Rango habitual de ${formatearPrecio(referencia.habitual.piso)} a ${formatearPrecio(referencia.habitual.techo)}; hoy ${formatearPrecio(referencia.precio)}`"
       >
+        <span class="barra__pista" />
         <span
           class="barra__rango"
-          :style="{ left: `${barra.izq}%`, width: `${barra.ancho}%`, background: colorTienda(referencia.tienda) }"
+          :style="{ left: `${barra.izq}%`, width: `${barra.ancho}%`, '--color': colorTienda(referencia.tienda) }"
         />
         <span class="barra__hoy" :style="{ left: `${barra.hoy}%` }">
-          <em class="mono">hoy</em>
+          <b class="mono">Hoy {{ formatearPrecio(referencia.precio) }}</b>
         </span>
       </div>
+
+      <p class="mono muted habitual__escala">
+        <span>Suele costar en {{ nombreTienda(referencia.tienda) }}</span>
+        <span>
+          {{ formatearPrecio(referencia.habitual.piso) }}<template v-if="referencia.habitual.techo !== referencia.habitual.piso">
+            a {{ formatearPrecio(referencia.habitual.techo) }}</template>
+        </span>
+      </p>
     </div>
 
     <!-- todavía sin rango: se dice cuánto falta -->
     <div v-else class="habitual__veredicto habitual--juntando">
-      <p class="habitual__titulo">
-        Juntando historial
-        <span class="habitual__progreso" aria-hidden="true">
-          <i
-            v-for="n in MUESTRAS_MINIMAS"
-            :key="n"
-            :class="{ lleno: n <= referencia.habitual.muestras }"
-          />
+      <div class="habitual__cabecera">
+        <span class="habitual__sello">
+          <span class="habitual__progreso" aria-hidden="true">
+            <i v-for="n in MUESTRAS_MINIMAS" :key="n" :class="{ lleno: n <= referencia.habitual.muestras }" />
+          </span>
+          Juntando historial
         </span>
-        <span class="mono muted">{{ Math.min(referencia.habitual.muestras, MUESTRAS_MINIMAS) }}/{{ MUESTRAS_MINIMAS }}</span>
-      </p>
+        <span class="mono muted">{{ Math.min(referencia.habitual.muestras, MUESTRAS_MINIMAS) }}/{{ MUESTRAS_MINIMAS }} lecturas</span>
+      </div>
       <p class="habitual__texto muted">
         Revisamos el precio de {{ nombreTienda(referencia.tienda) }} cada 3 horas. Con
         {{ MUESTRAS_MINIMAS }} lecturas te decimos si hoy está barato o caro para esta prenda.
@@ -145,40 +146,39 @@ const otras = computed(() =>
 .habitual {
   display: grid;
   gap: var(--cep-sp-3);
-  margin-bottom: var(--cep-sp-5);
+  margin-bottom: var(--cep-sp-6);
 }
-.habitual__veredicto {
-  padding: var(--cep-sp-3) var(--cep-sp-4);
-  border: 1px solid var(--cep-line);
-  border-left: 4px solid var(--tono, var(--cep-line-fuerte));
-  border-radius: var(--cep-r-sm);
-  background: var(--cep-sunken);
-}
-.habitual--bajo {
-  --tono: var(--cep-exito);
-}
-.habitual--sobre {
-  --tono: var(--cep-alerta);
-}
-.habitual--dentro {
-  --tono: var(--cep-muted);
-}
-.habitual__titulo {
+.habitual--bajo { --tono: var(--cep-exito); }
+.habitual--sobre { --tono: var(--cep-alerta); }
+.habitual--dentro,
+.habitual--juntando { --tono: var(--cep-muted); }
+
+.habitual__cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--cep-sp-2) var(--cep-sp-3);
+}
+/* El veredicto como sello: lo primero que se lee, sin una caja gris alrededor. */
+.habitual__sello {
+  display: inline-flex;
+  align-items: center;
   gap: var(--cep-sp-2);
-  margin: 0;
+  padding: 4px 12px 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--tono) 45%, transparent);
+  border-radius: var(--cep-r-pill);
+  background: color-mix(in srgb, var(--tono) 9%, transparent);
+  color: var(--cep-ink);
+  font-size: var(--cep-fs-sm);
   font-weight: 600;
 }
 .habitual__punto {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--tono, var(--cep-muted));
+  background: var(--tono);
 }
 .habitual__frase {
-  font-weight: 400;
   font-size: var(--cep-fs-sm);
 }
 .habitual__texto {
@@ -187,46 +187,62 @@ const otras = computed(() =>
   line-height: var(--cep-lh-snug);
 }
 
+/* La regla: el rango habitual en el color de la tienda y el precio de hoy
+   como una marca con su cifra encima. */
 .barra {
   position: relative;
-  height: 10px;
-  margin: var(--cep-sp-4) 0 var(--cep-sp-3);
-  border-radius: 5px;
+  height: 6px;
+  margin: calc(var(--cep-sp-6) + 6px) 0 var(--cep-sp-2);
+}
+.barra__pista {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
   background: var(--cep-line);
 }
 .barra__rango {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 5px;
-  opacity: 0.55;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color) 55%, var(--cep-line));
 }
 .barra__hoy {
   position: absolute;
-  top: -4px;
-  width: 3px;
-  height: 18px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--tono, var(--cep-muted));
+  top: -5px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--cep-surface);
+  border: 3px solid var(--tono);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
-.barra__hoy em {
+.barra__hoy b {
   position: absolute;
-  top: 20px;
+  bottom: calc(100% + 4px);
   left: 50%;
   transform: translateX(-50%);
-  font-style: normal;
+  white-space: nowrap;
   font-size: var(--cep-fs-xs);
-  color: var(--cep-muted);
+  font-weight: 600;
+  color: var(--cep-ink);
+}
+.habitual__escala {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cep-sp-3);
+  margin: 0;
+  font-size: var(--cep-fs-xs);
 }
 
 .habitual__progreso {
   display: inline-flex;
-  gap: 4px;
+  gap: 3px;
 }
 .habitual__progreso i {
-  width: 14px;
-  height: 6px;
+  width: 10px;
+  height: 5px;
   border-radius: 3px;
   background: var(--cep-line);
 }

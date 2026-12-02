@@ -209,7 +209,8 @@ El front llama `POST /cuenta/bienvenida` (con token) al volver de Google. El gat
 `cep-cuentas` un sobre con `type = cuenta.creada`, `source = gateway` y `data = { sub }`, con el
 atributo `type`. La suscripción (filtro `type = cuenta.creada`) lo deja en `cep-notificaciones`, y
 notification-service le manda el correo de bienvenida **solo a esa persona**, sin preguntar por
-seguidores. El `eventId` es fijo para cada `sub` (SHA-256), así que la idempotencia de siempre
+seguidores, y **solo si la cuenta se acaba de crear** (Cognito `UserCreateDate`, menos de 15 min
+antes del evento): a quien ya tenía cuenta no se le manda. El `eventId` es fijo para cada `sub` (SHA-256), así que la idempotencia de siempre
 (`YaEnviado(eventId, sub)`) hace que llegue **una sola vez** aunque entre muchas veces. Sin `sub`
 va a la DLQ como error definitivo. Decisión en [ADR-038](adr/038-bienvenida-por-topico-cuentas.md).
 

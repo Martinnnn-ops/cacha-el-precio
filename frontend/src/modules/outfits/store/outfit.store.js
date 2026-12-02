@@ -7,6 +7,7 @@ import {
   IDS_PARTES,
   esCuerpoCompleto,
   parteDeProducto,
+  vaEnUnOutfit,
 } from '@/modules/outfits/data/partes'
 import { precioMasBajo } from '@/shared/utils/precios'
 
@@ -135,7 +136,9 @@ export const useOutfitStore = defineStore('outfit', () => {
   /** Prendas del catálogo que pueden ir en una ranura. */
   function opcionesPara(parte) {
     return catalogo.productos.filter((p) => {
-      if (genero.value && p.genero && !['Unisex', genero.value].includes(p.genero)) return false
+      if (!vaEnUnOutfit(p)) return false
+      // Cada botón muestra solo lo suyo; lo que no se sabe de quién es, solo en «Todos».
+      if (genero.value && p.genero !== genero.value) return false
       const suya = parteDeProducto(p)
 
       if (suya !== parte) return false
