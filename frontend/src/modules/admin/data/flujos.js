@@ -49,8 +49,8 @@ export const FLUJOS = [
     paraQue: 'Los cambios de precio y stock que se reparten a quien corresponda, y los avisos que salen de ahí.',
     acciones: [
       'Ver las colas que reciben los cambios y si algún aviso falló.',
-      'Leer qué deja pasar cada regla del tópico.',
-      'Revisar el historial de cambios en la auditoría.',
+      'Leer qué deja pasar cada regla del tópico (el «exchange»).',
+      'Simular un cambio: ver si la regla lo deja pasar y recibir el correo.',
     ],
     resumen:
       'Cuando product-service guarda un cambio importante (bajó el precio, se agotó o volvió), lo publica una sola vez en un ' +

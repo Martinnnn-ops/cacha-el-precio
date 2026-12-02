@@ -1,15 +1,17 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import BaseButton from '@/shared/components/BaseButton.vue'
-import SimularAviso from '@/modules/admin/components/SimularAviso.vue'
 import * as api from '@/modules/admin/services/mensajeria.service'
 
 // Los correos que generó notification-service (flujo 2), tal como los recibe
-// quien sigue la prenda. En el lab el servicio corre con CORREO_MODO=log y el
-// correo no sale a Gmail: esta bandeja es la forma de verlo sin abrir los logs.
+// quien sigue la prenda. Con CORREO_MODO=smtp salen de verdad por Gmail; con
+// CORREO_MODO=log solo se arman. En los dos casos quedan acá, para verlos sin
+// abrir los logs ni la bandeja de nadie.
 const props = defineProps({
   // El panel lo cambia en cada refresco: así la lista se actualiza con él.
   actualizado: { type: Date, default: null },
+  // El correo que acaba de generar «Probar el flujo 2»: { id, eventId }.
+  destacado: { type: Object, default: null },
 })
 
 const TIPOS = {
@@ -59,63 +61,11 @@ watch(correos, (lista, antes) => {
   if (!abierto.value && !antes?.length && lista.length) verCorreo(lista[0].id)
 })
 
-// ── Seguimiento de una prueba ───────────────────────────────────────────
-// Despues de publicar se mira la bandeja cada 2 s hasta que aparece el correo
-// de ese evento (o pasan 45 s). Asi se ve el flujo asincrono avanzar solo.
-// Los pasos: publicado → regla → notification-service → correo.
-const prueba = ref(null) // { eventId, caso, estado: 'esperando' | 'listo' | 'filtrado' | 'sin-correo', segundos }
-let reloj = null
-
-function detener() {
-  clearInterval(reloj)
-  reloj = null
-}
-onBeforeUnmount(detener)
-
-function alPublicar({ eventId, caso }) {
-  detener()
-  prueba.value = { eventId, caso, estado: caso.llega ? 'esperando' : 'filtrado', segundos: 0 }
-  if (!caso.llega) return
-  reloj = setInterval(async () => {
-    const p = prueba.value
-    p.segundos += 2
-    await cargar()
-    const correo = correos.value.find((c) => c.eventId === p.eventId)
-    if (correo) {
-      p.estado = 'listo'
-      detener()
-      verCorreo(correo.id)
-    } else if (p.segundos >= 45) {
-      p.estado = 'sin-correo'
-      detener()
-    }
-  }, 2000)
-}
-
-// Cada paso de la barra: 'ok', 'activo', 'no' o 'pendiente'.
-const pasos = computed(() => {
-  const p = prueba.value
-  if (!p) return []
-  const filtrado = p.estado === 'filtrado'
-  const llego = p.estado === 'listo'
-  return [
-    { titulo: 'Publicado', detalle: 'en el tópico cep-cambios-oferta', estado: 'ok' },
-    {
-      titulo: filtrado ? 'La regla lo filtra' : 'Pasa la regla',
-      detalle: filtrado ? 'pide 10% o más; solo lo guarda la auditoría' : 'llega a cep-notificaciones',
-      estado: filtrado ? 'no' : 'ok',
-    },
-    {
-      titulo: 'notification-service',
-      detalle: filtrado ? 'no recibe nada' : llego ? 'buscó quién la sigue' : `procesando… ${p.segundos} s`,
-      estado: filtrado ? 'pendiente' : llego ? 'ok' : p.estado === 'sin-correo' ? 'no' : 'activo',
-    },
-    {
-      titulo: filtrado ? 'Sin correo' : llego ? 'Correo generado' : p.estado === 'sin-correo' ? 'No llegó' : 'Correo',
-      detalle: filtrado ? 'correcto: no era importante' : llego ? 'abierto abajo' : p.estado === 'sin-correo' ? 'revisa la DLQ de avisos' : '',
-      estado: filtrado ? 'pendiente' : llego ? 'ok' : p.estado === 'sin-correo' ? 'no' : 'pendiente',
-    },
-  ]
+// El correo de la prueba del flujo 2: se recarga la lista y se abre.
+watch(() => props.destacado, async (d) => {
+  if (!d) return
+  await cargar()
+  verCorreo(d.id)
 })
 
 const fecha = (iso) =>
@@ -126,31 +76,21 @@ const fecha = (iso) =>
   <section class="bandeja">
     <h2>Correos</h2>
     <p class="muted">
-      Cuando una prenda que alguien sigue cambia, <code>notification-service</code> le arma un correo. En este ambiente
-      el correo se arma completo pero <strong>no sale a Gmail</strong> (<code>CORREO_MODO=log</code>): queda guardado
-      acá, tal como le llegaría a la persona.
+      Cuando una prenda que alguien sigue cambia, o cuando alguien crea su cuenta, <code>notification-service</code>
+      le arma un correo y lo manda por Gmail. Cada correo queda guardado acá tal como le llegó a la persona; la
+      etiqueta dice si salió por Gmail o si solo se registró.
     </p>
-
-    <SimularAviso @publicado="alPublicar" />
-
-    <ol v-if="prueba" class="pasos" aria-live="polite" :aria-label="`Recorrido de: ${prueba.caso.titulo}`">
-      <li v-for="(paso, i) in pasos" :key="i" :class="paso.estado">
-        <span class="marca" aria-hidden="true">{{ { ok: '✓', no: '✗', activo: '…', pendiente: '·' }[paso.estado] }}</span>
-        <strong>{{ paso.titulo }}</strong>
-        <small>{{ paso.detalle }}</small>
-      </li>
-    </ol>
 
     <div class="cuerpo" :class="{ conVista: abierto }">
       <div>
-        <h3>Correos que salieron del flujo 2</h3>
+        <h3>Correos que salieron</h3>
         <p v-if="error" role="alert" class="error">{{ error }}</p>
         <p v-else-if="!correos.length" class="vacio muted">
-          Todavía no hay correos. Prueba el flujo 2 con uno de los botones de arriba.
+          Todavía no hay correos. Pruébalo con «Probar el flujo 2», en la sección del flujo 2.
         </p>
         <ul v-else class="lista">
           <li v-for="c in correos" :key="c.id">
-            <button type="button" :aria-pressed="abierto?.id === c.id" :class="{ nuevo: c.eventId === prueba?.eventId }"
+            <button type="button" :aria-pressed="abierto?.id === c.id" :class="{ nuevo: c.eventId === destacado?.eventId }"
               @click="verCorreo(c.id)">
               <span class="fila1">
                 <span class="tipo" :class="c.tipo">{{ TIPOS[c.tipo] ?? c.tipo }}</span>
@@ -194,17 +134,6 @@ const fecha = (iso) =>
 .bandeja h2 { margin-top: 0; }
 h3 { margin: 0 0 var(--cep-sp-3); font-size: var(--cep-fs-md); }
 h3 .muted { font-weight: normal; }
-.pasos { list-style: none; padding: 0; margin: var(--cep-sp-3) 0 0; display: grid; gap: var(--cep-sp-2); grid-template-columns: minmax(0, 1fr); counter-reset: paso; }
-@media (min-width: 720px) { .pasos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.pasos li { display: grid; gap: 2px; padding: var(--cep-sp-2) var(--cep-sp-3); border-radius: var(--cep-r-md); border: 1px solid var(--cep-line); font-size: var(--cep-fs-sm); }
-.pasos small { color: var(--cep-muted); }
-.pasos .marca { font-weight: 700; font-size: var(--cep-fs-md); }
-.pasos .ok { border-color: var(--cep-exito); background: color-mix(in srgb, var(--cep-exito) 8%, transparent); }
-.pasos .ok .marca { color: var(--cep-exito); }
-.pasos .activo { border-color: var(--cep-accent); }
-.pasos .activo .marca { color: var(--cep-accent); }
-.pasos .no { border-color: var(--cep-line-fuerte); border-style: dashed; }
-.pasos .pendiente { opacity: 0.55; }
 .cuerpo { display: grid; margin-top: var(--cep-sp-4); gap: var(--cep-sp-5); }
 @media (min-width: 1024px) { .cuerpo.conVista { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; } }
 .error { color: var(--cep-alerta); }
