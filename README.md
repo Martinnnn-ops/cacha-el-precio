@@ -182,7 +182,7 @@ con un comando. Paso a paso en [OPERAR EN AWS](docs/OPERAR-EN-AWS.md).
 
 ## Estado
 
-Lo que corre hoy, no lo planificado. Revisado el **28-11-2026**; el detalle vive en
+Lo que corre hoy, no lo planificado. Revisado el **01-12-2026**; el detalle vive en
 [CONTEXTO](docs/CONTEXTO.md).
 
 **Leyenda:** 🟢 funciona · 🟡 funciona con una condición · ⬜ falta
@@ -193,7 +193,7 @@ Lo que corre hoy, no lo planificado. Revisado el **28-11-2026**; el detalle vive
 |:---:|---|---|---|
 | 🟢 | Sitio | `www.cacha-el-precio.com`, publicado por Cloudflare | [CICD](docs/CICD.md) |
 | 🟡 | API | `api.cacha-el-precio.com`, **solo en las sesiones de trabajo**: la EC2 del Learner Lab no queda prendida | [OPERAR EN AWS](docs/OPERAR-EN-AWS.md) |
-| 🟢 | Login | Google vía Cognito; el panel de admin, por grupo | [ARQUITECTURA §6](docs/ARQUITECTURA.md#6--seguridad-e-identidad) |
+| 🟢 | Login | Google vía Cognito, con correo de bienvenida la primera vez; el panel de admin, por grupo | [ARQUITECTURA §6](docs/ARQUITECTURA.md#6--seguridad-e-identidad) |
 | 🟢 | Catálogo | 7 tiendas en vivo, barrido automático cada 3 h en paralelo y enfocado en los modelos que venden varias; 2.533 productos, 66 en 2+ tiendas (30-11) | [scraper](scraper-service/README.md) |
 | 🟢 | Ficha | historial real, **precio habitual** y máximo histórico | [ADR-035](docs/adr/035-kinesis-precios-capturados.md) |
 
@@ -201,8 +201,8 @@ Lo que corre hoy, no lo planificado. Revisado el **28-11-2026**; el detalle vive
 
 | | Pieza | Estado | Más |
 |:---:|---|---|---|
-| 🟢 | Mensajería | SQS + SNS, dos flujos con DLQ; los consumidores descartan repetidos (idempotencia) | [MENSAJERIA](docs/MENSAJERIA.md) |
-| 🟢 | Streaming | Kinesis `cep-precios`: cada precio capturado alimenta el precio habitual | [ADR-035](docs/adr/035-kinesis-precios-capturados.md) |
+| 🟢 | Mensajería | SQS + SNS, dos flujos con DLQ y dos tópicos (cambios de oferta y cuentas); los consumidores descartan repetidos (idempotencia); avisos reales por Gmail | [MENSAJERIA](docs/MENSAJERIA.md) |
+| 🟢 | Streaming | Kinesis `cep-precios`: cada precio capturado alimenta el precio habitual; el panel lo muestra en vivo | [ADR-035](docs/adr/035-kinesis-precios-capturados.md) |
 | 🟢 | Trazabilidad | un `correlationId` por pedido y por barrido, en los logs JSON y en «Seguir un barrido» del panel | [PLAN-EFT §3](docs/PLAN-EFT.md#3--correlationid-y-logs-en-json) |
 | 🟢 | Monitoreo | Prometheus + Grafana + Loki en el perfil `monitoreo`, por túnel SSH; incluye Kinesis y SQS desde CloudWatch | [ADR-036](docs/adr/036-monitoreo-prometheus-grafana-loki.md) |
 

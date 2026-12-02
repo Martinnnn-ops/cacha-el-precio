@@ -22,15 +22,15 @@
 |---|---|---|
 | Sitio `www.cacha-el-precio.com` | ✅ Worker de Cloudflare (cuenta de Panditax); su repo copia `frontend/` del monorepo y Cloudflare publica solo | [CICD](CICD.md#cd-del-frontend-el-repo-de-panditax-y-cloudflare) |
 | API | ✅ API Gateway → Caddy → gateway, solo con la EC2 prendida. El sitio usa el de la cuenta `731705830984` desde el 19-11 | [ARQUITECTURA](ARQUITECTURA.md) |
-| Login con Google y correo | ✅ Cognito, un pool por cuenta | [ARQUITECTURA §6](ARQUITECTURA.md#6--seguridad-e-identidad) |
+| Login con Google y correo | ✅ Cognito, un pool por cuenta. Desde el 01-12 copia `email_verified` de Google (sin eso no le llegaba ningún aviso a nadie que entrara con Google) y los correos salen por **Gmail** (`smtp.env`, fuera de git) | [ARQUITECTURA §6](ARQUITECTURA.md#6--seguridad-e-identidad) |
 | Catálogo, armario y avisos por correo | ✅ | [EL-PROYECTO](EL-PROYECTO.md) |
-| Mensajería SQS + SNS + DLQ | ✅ dos flujos; desde el 28-11 la cola de auditoría la lee product-service, con idempotencia | [MENSAJERIA](MENSAJERIA.md) |
+| Mensajería SQS + SNS + DLQ | ✅ dos flujos; desde el 28-11 la cola de auditoría la lee product-service, con idempotencia. Desde el 01-12, un segundo tópico (`cep-cuentas`) para la **bienvenida**. El «exchange» es el tópico SNS | [MENSAJERIA](MENSAJERIA.md) |
 | Panel de mensajería | ✅ **solo mira** desde el 17-11 | [ADR-032](adr/032-administracion-de-mensajeria.md) |
 | Scraper | ✅ 7 tiendas en el barrido cada 3 h, **en paralelo** (~21 min) y **enfocado** en 39 modelos ancla; 66 productos en 2+ tiendas (30-11) | [scraper-service](../scraper-service/README.md) · [ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md) |
 | Infraestructura | ✅ Terraform, fases 0 a 7; `tools/tf.sh subir` y `apagar` | [OPERAR-EN-AWS](OPERAR-EN-AWS.md) |
 | CI/CD | ✅ CI en cada PR; CD del backend (GHCR + SSH + *rollback*) y aviso al front, **solo desde `main`** | [CICD](CICD.md) · [ADR-034](adr/034-cicd-con-github-actions.md) |
 | Trazabilidad | ✅ `correlationId` de punta a punta, logs en JSON y «Seguir un barrido» en el panel | [PLAN-EFT §3](PLAN-EFT.md) |
-| Kinesis (precios capturados) | ✅ precio habitual y máximo histórico en la ficha | [PLAN-EFT](PLAN-EFT.md) |
+| Kinesis (precios capturados) | ✅ precio habitual y máximo histórico en la ficha; desde el 01-12 el panel lo muestra **en vivo** (stream, checkpoint, cambios entre lecturas, fuera de rango) | [PLAN-EFT](PLAN-EFT.md) |
 | Monitoreo | ✅ Prometheus + Grafana + Loki (perfil `monitoreo`), en la EC2 desde el 28-11; Grafana por túnel SSH | [infra/monitoreo](../infra/monitoreo/README.md) · [ADR-036](adr/036-monitoreo-prometheus-grafana-loki.md) |
 
 **Las cuentas de AWS:** el sitio publicado usa la cuenta `731705830984` desde el 19-11, aunque su
@@ -57,7 +57,7 @@
 |---|---|---|
 | **Kafka descartado**: la EFT va solo con **Kinesis** | 17-11 | [PLAN-EFT](PLAN-EFT.md) |
 | La EC2 de producción pasa a **`t3.medium`** (las de prueba siguen en `t3.small`) | 28-11 | [ADR-036](adr/036-monitoreo-prometheus-grafana-loki.md) |
-| Front y backend salen **solo desde `main`** (el 26-11 el front salía desde `development`) | 27-11 | [ADR-034](adr/034-cicd-con-github-actions.md#actualización-del-27-11-2026-el-front-vuelve-a-salir-desde-main) |
+| Front y backend salen **solo desde `main`**: decidido, pero **el front todavía sale de `development`** (revisado el 01-12: el repo de Panditax tiene `MONO_BRANCH: development`). El orden acordado es: primero el PR `development → main`, después Panditax cambia a `main` (rama `chore/front-desde-main`) | 27-11 | [ADR-034](adr/034-cicd-con-github-actions.md#actualización-del-27-11-2026-el-front-vuelve-a-salir-desde-main) · [CICD](CICD.md) |
 | Colas, tópicos y reglas: **solo Terraform**; el panel solo mira | 17-11 | [ADR-032](adr/032-administracion-de-mensajeria.md) |
 | 🅐 o 🅑 lo decide **`tiene_dominio`** en el `.tfvars`, no el DNS | 17-11 | [OPERAR-EN-AWS §0](OPERAR-EN-AWS.md#0--lo-primero-el-dominio) |
 | Los admins se dan con **`tools/hacer-admin.sh`**; `ADMINS=` ya no hace nada | 17-11 | [OPERAR-EN-AWS §4](OPERAR-EN-AWS.md#el-panel-de-mensajería) |
@@ -83,6 +83,8 @@ cerrarlo, se borra de aquí y se anota en la [bitácora](BITACORA.md).
 | 🟡 | Ripley responde **403 desde las IP de AWS** (desde una IP de casa, no) | su parser existe, pero no entra al barrido |
 | 🟡 | Secretos en `.env` en la EC2, sin gestor de secretos | calidad; no entra en la EFT |
 | 🟠 | **Puerto 22 abierto a todo internet** para el CD (solo con llave) | ya tiene su propia regla (`cidr_ssh`, PR #70), pero **no se fija** hasta que el CD despliegue sin SSH: los runners no tienen IP fija y el CD fallaría en verde. En una cuenta real sería OIDC + SSM; hay que saber defenderlo ([ADR-034](adr/034-cicd-con-github-actions.md)) |
+| 🟠 | **Tras `tf.sh apagar`, el respaldo trae el checkpoint del stream viejo.** Arreglado el 01-12: el lector lo detecta y lee desde el inicio del stream nuevo (antes quedaba trabado) | ver los logs de product-service al prender: «no es de este stream» es lo esperado |
+| 🟡 | El catálogo agrupa el modelo de hombre y el de mujer en un solo producto y guarda el género de la primera oferta | el front lo corrige por el nombre (01-12); el arreglo de fondo es separar por género en la clave canónica ([ADR-037](adr/037-barrido-enfocado-y-tiendas-en-paralelo.md)) |
 | 🟡 | El repo del frontend no revisa el bundle | un build sin las variables de Cognito llega a `www` igual ([ADR-034](adr/034-cicd-con-github-actions.md)) |
 | 🟡 | La CSP de `_headers` está en *Report-Only* | falta revisar la consola y pasarla a modo real |
 | 🟢 | El token de Cloudflare no tiene vencimiento | rotarlo después del 2-dic |
