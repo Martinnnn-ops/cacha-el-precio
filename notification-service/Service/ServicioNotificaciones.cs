@@ -98,6 +98,10 @@ public sealed class ServicioNotificaciones(
                 continue;
             }
 
+            // Se marca DESPUES de enviar: si la marca fallara (base caida justo
+            // aqui), el mensaje no se borra y el reintento reenviaria a esta
+            // persona. Es at-least-once a proposito: para un aviso, un duplicado
+            // raro molesta menos que un correo perdido. (Deuda consciente, README.)
             await repositorio.MarcarEnviadoAsync(sobre.EventId, sub, sobre.Type, ct);
             log.LogInformation("Aviso enviado a {Sub}", sub);
             if (trazas is not null) await trazas.AnotarAsync("aviso-enviado", ct);

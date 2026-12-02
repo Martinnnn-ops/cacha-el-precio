@@ -124,7 +124,11 @@ Sin cola configurada el consumidor no arranca, y es lo normal en local. Para ver
 | | Qué | Por qué importa |
 |---|---|---|
 | 🟡 | `tools/respaldar.sh` no vuelca el esquema `notification` | quien sigue una prenda la deja de seguir al migrar de cuenta |
-| ⬜ | Sin `correlationId` | no se puede seguir un aviso desde el scraper hasta el correo ([PLAN-EFT](../docs/PLAN-EFT.md)) |
+| 🟡 | **Idempotencia con ventana**: la marca de «enviado» se graba *después* de enviar el correo (`ServicioNotificaciones`). Si la base cae justo entre ambos, el reintento reenvía a esa persona. | Es *at-least-once* a propósito: para un aviso, un correo duplicado molesta menos que uno perdido. Cerrarlo del todo pide un *outbox*; por ahora es una decisión consciente. |
+| ℹ️ | `/internal/*` (bandeja, trazas) no autentica por sí mismo: confía en la red interna + el grupo `admin` del gateway | mismo patrón que product-service; si alguien llega a la red interna, quedan expuestos (correos enmascarados) |
+| ℹ️ | El filtro de Cognito `sub = "{sub}"` no escapa el valor | riesgo bajo: el `sub` es un UUID del sistema, no input de usuario; conviene validar el formato |
+
+> El `correlationId` de punta a punta **ya está** (`Observabilidad/Correlacion.cs`, `app.UsarCorrelacion()`), así que la deuda que lo listaba quedó saldada.
 
 ## Ver también
 
