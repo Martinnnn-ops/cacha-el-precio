@@ -225,6 +225,14 @@ function mover(paso) {
 }
 
 defineExpose({ grafico })
+
+// «mín» va bajo el punto, salvo que el mínimo esté pegado al piso del gráfico:
+// ahí chocaba con la fecha del eje (02-12) y se pone encima.
+const yRotuloMinimo = computed(() => {
+  if (!grafico.value) return 0
+  const y = grafico.value.y(grafico.value.vMin)
+  return y + 20 > PAD_ARR + AREA_ALTO + 4 ? y - 12 : y + 20
+})
 </script>
 
 <template>
@@ -338,7 +346,7 @@ defineExpose({ grafico })
       <text
         class="grafico__minimo"
         :x="grafico.x(grafico.iMin)"
-        :y="grafico.y(grafico.vMin) + 20"
+        :y="yRotuloMinimo"
         :text-anchor="grafico.iMin === 0 ? 'start' : grafico.iMin === grafico.dias.length - 1 ? 'end' : 'middle'"
       >
         mín

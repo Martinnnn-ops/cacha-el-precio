@@ -21,7 +21,7 @@
 // dos que solo existen en los datos de ejemplo.
 export const TIENDAS_CONOCIDAS = {
   converse: { nombre: 'Converse', color: '#111111' },
-  falabella: { nombre: 'Falabella', color: '#1676b8' },
+  falabella: { nombre: 'Falabella', color: '#4f8a10' }, // verde de la marca; azul se confundía con Paris
   hites: { nombre: 'Hites', color: '#d71920' },
   hym: { nombre: 'H&M', color: '#c0392b' },
   lapolar: { nombre: 'La Polar', color: '#e31b23' },
