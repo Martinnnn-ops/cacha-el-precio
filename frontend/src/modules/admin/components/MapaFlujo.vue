@@ -148,6 +148,7 @@ const ref_ = (id) => (el) => (cajas.value[id] = el)
     radial-gradient(circle, var(--cep-line) 1px, transparent 1.2px) 0 0 / 18px 18px,
     var(--cep-surface);
   overflow-x: auto;
+  overflow-y: hidden;
 }
 .mapa.con-plantilla { column-gap: 0; }
 .mapa__lineas { position: absolute; inset: 0; pointer-events: none; overflow: visible; }

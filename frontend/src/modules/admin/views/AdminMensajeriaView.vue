@@ -18,8 +18,8 @@ import * as api from '@/modules/admin/services/mensajeria.service'
 // estado de cada uno, y al elegir una se ve su MAPA en vivo (cajas y flechas
 // con los números de AWS) y debajo solo lo que sirve para operarlo: los
 // barridos por tienda, la prueba del exchange y los correos, los precios que
-// cambiaron. La explicación en texto queda plegada al final. La pestaña queda
-// en la URL (#ingesta, #avisos, #kinesis) para recargar o enlazarla.
+// cambiaron, con enlaces a Grafana para el detalle. La explicación va en la
+// presentación, no aquí. La pestaña queda en la URL (#ingesta, #avisos, #kinesis) para recargar o enlazarla.
 //
 // El panel solo mira: colas, topicos y reglas son de Terraform
 // (infra/mensajeria/topologia.json). El redrive se queda: mueve mensajes, no
@@ -42,7 +42,6 @@ function elegir(id) {
   router.replace({ hash: `#${id}` })
 }
 const pestana = computed(() => PESTANAS.find((p) => p.id === activa.value))
-const flujo = computed(() => flujoDe(pestana.value))
 
 // ── Datos de la mensajeria (se refrescan cada 10 s) ───────────────────────
 const colas = ref([])
@@ -189,30 +188,6 @@ async function reprocesar(dlq) {
         :actualizado="actualizado" @redrive="reprocesar" />
       <PestanaKinesis v-else :colas="colas" :ocupado="ocupado" @redrive="reprocesar" />
 
-      <!-- La explicación, para quien la quiera: plegada, al final. -->
-      <details class="como">
-        <summary>¿Cómo funciona? · {{ flujo.titulo }}</summary>
-        <p>{{ flujo.resumen }}</p>
-        <ol>
-          <li v-for="paso in flujo.pasos" :key="paso">{{ paso }}</li>
-        </ol>
-        <template v-if="flujo.porQue">
-          <p><strong>¿Por qué Kinesis y no otra cola?</strong></p>
-          <ul>
-            <li v-for="[titulo, texto] in flujo.porQue" :key="titulo"><strong>{{ titulo }}.</strong> {{ texto }}</li>
-          </ul>
-        </template>
-        <template v-if="pestana.id === 'avisos'">
-          <p>
-            <strong>¿Dónde está el «exchange»?</strong> SQS no tiene exchange: es solo una cola. Ese papel lo cumple
-            el <strong>tópico SNS</strong>: recibe cada mensaje una vez y lo copia a las colas suscritas, y la
-            <em>filter policy</em> de cada suscripción hace de <em>binding</em>. Es un <em>fanout</em> con filtro,
-            como un exchange <em>headers</em> de RabbitMQ: filtra por los atributos (<code>type</code>,
-            <code>discountPct</code>), no por el cuerpo.
-          </p>
-          <ReglasTopico v-for="t in topicosDe(flujo)" :key="t.nombre" :topico="t" />
-        </template>
-      </details>
     </section>
 
     <!-- Lo que exista fuera de los flujos: hoy nada, todo es de Terraform. -->
@@ -273,8 +248,4 @@ code { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); }
 
 .sueltas { margin-top: var(--cep-sp-10); padding-top: var(--cep-sp-4); border-top: 1px solid var(--cep-line); }
 .pie { margin-top: var(--cep-sp-10); font-size: var(--cep-fs-sm); }
-.como { margin-top: var(--cep-sp-10); padding: var(--cep-sp-3) var(--cep-sp-4); border: 1px dashed var(--cep-line-fuerte); border-radius: var(--cep-r-lg); }
-.como summary { cursor: pointer; font-weight: 600; }
-.como p, .como ol, .como ul { max-width: 85ch; }
-.como ol, .como ul { display: grid; gap: var(--cep-sp-1); padding-left: var(--cep-sp-6); }
 </style>

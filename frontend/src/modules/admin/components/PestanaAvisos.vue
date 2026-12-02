@@ -148,7 +148,8 @@ const resultado = computed(() => {
     <div class="probar">
       <div>
         <h3>Probar el exchange</h3>
-        <p class="muted">Publica un cambio inventado y míralo recorrer el mapa.</p>
+        <p class="muted">Publica un cambio inventado y míralo recorrer el mapa. Si pasa la regla, el correo sale de
+          verdad y aparece abajo.</p>
       </div>
       <SimularAviso @publicado="alPublicar" />
     </div>

@@ -10,6 +10,8 @@ import * as api from '@/modules/admin/services/mensajeria.service'
 const props = defineProps({
   cola: { type: Object, required: true },
   ocupado: { type: Boolean, default: false },
+  // Enlace a Grafana con la DLQ en el tiempo (CloudWatch): ¿desde cuándo crece?
+  grafana: { type: String, default: '' },
 })
 const emit = defineEmits(['redrive'])
 
@@ -48,6 +50,7 @@ const hayPasajeros = computed(() => motivos.value.some((m) => m.tipo !== 'defini
         <strong>mensajes apartados en <code>{{ cola.nombre }}</code></strong>
         <span class="muted">No se pudieron procesar y quedaron guardados con su diagnóstico.</span>
       </div>
+      <a v-if="grafana" :href="grafana" target="_blank" rel="noopener" class="enlace mono">En Grafana ↗</a>
       <BaseButton variante="secundario" tamano="chico" :aria-expanded="abierto" @click="ver">
         {{ abierto ? 'Ocultar' : 'Ver por qué' }}
       </BaseButton>
@@ -89,5 +92,6 @@ const hayPasajeros = computed(() => motivos.value.some((m) => m.tipo !== 'defini
 .tipo:not(.definitivo) { color: var(--cep-accent); }
 .nota { font-size: var(--cep-fs-xs); }
 .error { color: var(--cep-alerta); }
+.enlace { font-size: var(--cep-fs-sm); color: var(--cep-ink); text-underline-offset: 3px; white-space: nowrap; }
 code { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); }
 </style>

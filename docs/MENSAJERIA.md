@@ -341,17 +341,24 @@ stream, con su número en vivo y la DLQ como insignia, y flechas con la regla es
 solo lo que sirve para operarlo:
 
 1. **Ingesta:** el **último barrido de cada tienda** (ofertas guardadas, precios a Kinesis, cambios
-   publicados, cuánto duró) y, al rastrear uno, su `correlationId` con el comando para los logs.
+   publicados, cuánto duró) y **«Ver logs ↗»**, que abre Grafana con ese `correlationId` ya buscado en
+   Loki y el rango de tiempo del barrido: los logs de todos los servicios, en orden.
 2. **Avisos:** el mapa es el **exchange**: los dos tópicos SNS reparten a sus colas y cada flecha lleva
    la *filter policy* de su suscripción, leída de AWS. **«Probar el exchange»** (bajó 30%, bajó 5%, se
    agotó) ilumina el recorrido en el mapa: verde por donde pasó, ✗ roja en la regla que lo frenó y, cuando
    aparece el correo, hasta Gmail. Debajo, los **correos enviados** con su vista previa.
 3. **Kinesis:** el mapa con el stream, el lector (y su marcador), el historial y el precio habitual;
-   debajo, los **precios que cambiaron** y los que están **fuera de lo habitual**, con enlace a la ficha.
+   enlaces a Grafana para el **atraso del lector** (`GetRecords.IteratorAgeMilliseconds`) y los precios
+   que entran; debajo, los **precios que cambiaron** (un salto de 100% o más se marca «revisar»: suele ser
+   un error de lectura del scraper) y los que están **fuera de lo habitual**, con enlace a la ficha.
 
 Una DLQ con mensajes aparece bajo el mapa con los motivos agrupados y su conteo; el redrive solo se ofrece
-si alguno es pasajero. La explicación en texto (paso a paso, por qué Kinesis, dónde está el exchange y las
-reglas en tabla) queda plegada al final de cada pestaña, en «¿Cómo funciona?».
+si alguno es pasajero, y un enlace a la DLQ en Grafana. Cada pestaña abre con una línea de cómo usarla; la
+explicación de los flujos va en la presentación y en este documento, no en el panel.
+
+Los enlaces a Grafana (`frontend/src/modules/admin/data/grafana.js`) apuntan a `http://localhost:3000`:
+Grafana solo escucha en la EC2 y se entra por túnel SSH (ver `docs/OPERAR-EN-AWS.md`). `VITE_GRAFANA_URL`
+cambia esa dirección si el túnel usa otro puerto.
 
 Hasta el 17-11 había una sección **Administrar** para crear colas, tópicos y reglas y borrarlas
 escribiendo el nombre. Se quitó junto con las rutas de escritura.
