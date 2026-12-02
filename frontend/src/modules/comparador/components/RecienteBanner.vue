@@ -31,7 +31,6 @@ const antiguedad = computed(() => {
 <template>
   <RouterLink
     class="banner"
-    :class="`acento-${indice % 3}`"
     :to="{ name: 'producto-detalle', params: { slug: slugProducto(producto) } }"
   >
     <div class="banner__texto">
@@ -51,11 +50,11 @@ const antiguedad = computed(() => {
         <template v-else>sin stock</template>
       </p>
 
-      <span class="banner__cta">Ver ficha</span>
+      <span class="banner__cta">Ver ficha →</span>
     </div>
 
     <div class="banner__arte">
-      <PrendaArt :alto="120" trazo="rgba(255,255,255,0.55)" :fondo="false" />
+      <PrendaArt :alto="120" trazo="var(--cep-muted)" :fondo="false" />
     </div>
   </RouterLink>
 </template>
@@ -73,9 +72,11 @@ const antiguedad = computed(() => {
      el alto fijo no hacía falta ni para eso. */
   min-height: 168px;
   padding: var(--cep-sp-5);
-  border-radius: var(--cep-r-lg);
+  border-radius: var(--cep-r-md);
   overflow: hidden;
-  color: #fff;
+  background: var(--cep-surface);
+  border: 1px solid var(--cep-line);
+  color: var(--cep-ink);
   text-decoration: none;
   transition:
     box-shadow var(--cep-dur-2) var(--cep-ease),
@@ -84,6 +85,7 @@ const antiguedad = computed(() => {
 .banner:hover {
   box-shadow: var(--cep-shadow-2);
   transform: translateY(-2px);
+  border-color: var(--cep-line-media);
 }
 /* El texto ocupa la tarjeta entera y se reparte en vertical: epígrafe y título
    arriba, y el botón empujado al fondo con `margin-top: auto`. Así el botón de
@@ -102,7 +104,7 @@ const antiguedad = computed(() => {
   font-size: var(--cep-fs-2xs);
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: rgb(255 255 255 / 80%);
+  color: var(--cep-muted);
 }
 .banner__titulo {
   margin: var(--cep-sp-1) 0 var(--cep-sp-15);
@@ -119,19 +121,22 @@ const antiguedad = computed(() => {
      medía 148px de ancho y dejaba el título en una columna de 152. */
   padding-right: 84px;
   font-size: var(--cep-fs-xs);
-  color: rgb(255 255 255 / 85%);
+  color: var(--cep-muted);
 }
 .banner__cta {
   display: inline-block;
-  /* Al fondo de la tarjeta, no pegado al texto de arriba. */
+  /* Al fondo de la tarjeta, no pegado al texto de arriba. Enlace de texto, no
+     píldora: en papel el botón blanco de antes no tenía sentido. */
   margin-top: auto;
-  padding: var(--cep-sp-2) var(--cep-sp-3);
-  background: #fff;
-  color: var(--cep-ink);
-  border-radius: var(--cep-r-pill);
+  padding-top: var(--cep-sp-2);
+  color: var(--cep-accent);
   font-family: var(--cep-font-display);
   font-weight: 700;
-  font-size: var(--cep-fs-xs);
+  font-size: var(--cep-fs-sm);
+}
+.banner:hover .banner__cta {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 /* Textura de fondo, no un objeto más de la tarjeta.
    Se sale por la esquina a propósito y va muy tenue: al 0.9 de opacidad y con

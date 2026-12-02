@@ -156,8 +156,8 @@ onMounted(() => store.cargarProductos())
 
         <div class="fila">
           <span class="fila__etiqueta">Comparado con la más cara</span>
-          <span class="fila__valor rojo">
-            +{{ formatearPrecio(ahorroMaximo(destacado)) }}
+          <span class="fila__valor verde">
+            −{{ formatearPrecio(ahorroMaximo(destacado)) }}
           </span>
         </div>
 

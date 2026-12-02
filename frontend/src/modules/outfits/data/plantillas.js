@@ -27,11 +27,12 @@ export const AUTOMATICAS = [
     id: 'oficina',
     nombre: 'Para la oficina',
     descripcion: 'Camisa, pantalón y zapatos. Sobrio y sin gastar de más.',
-    // Lo deportivo no va a la oficina aunque sea lo más barato.
+    // Que ninguna ranura se llene con algo que no pega: estilo formal (filtra la
+    // prenda por su estilo) y, además, excluir deportivo por palabra clave.
+    estilo: 'formal',
     excluir: ['buzo', 'jogger', 'deportivo', 'deportiva', 'training', 'running', 'polar'],
     porParte: {
       'torso-base': ['Camisas'],
-      'torso-intermedia': ['Chalecos'],
       piernas: ['Pantalones'],
       calzado: ['Zapatos'],
     },
@@ -40,6 +41,7 @@ export const AUTOMATICAS = [
     id: 'finde',
     nombre: 'Fin de semana',
     descripcion: 'Polera, jeans y zapatillas. El uniforme de no hacer nada.',
+    estilo: 'casual',
     porParte: {
       cabeza: ['Jockeys', 'Gorros'],
       'torso-base': ['Poleras'],

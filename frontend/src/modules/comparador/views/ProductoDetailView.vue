@@ -16,6 +16,7 @@ import GraficoPrecios from '@/modules/comparador/components/GraficoPrecios.vue'
 import PrecioHabitual from '@/modules/comparador/components/PrecioHabitual.vue'
 import { useTiendas } from '@/modules/comparador/composables/useTiendas'
 import SelloDescuento from '@/modules/comparador/components/SelloDescuento.vue'
+import AdSlot from '@/shared/components/AdSlot.vue'
 import BaseButton from '@/shared/components/BaseButton.vue'
 import MigasDePan from '@/shared/components/MigasDePan.vue'
 import BaseTicket from '@/shared/components/BaseTicket.vue'
@@ -165,6 +166,9 @@ const variosColores = computed(
 
 // La marca no siempre viene (la API no la guarda). Sin este guard el eyebrow
 // salía como " · Poleras", con el separador colgando al principio.
+// Hueco de anuncio de la ficha: la columna del dinero es donde más tiempo se
+// mira, así que es donde un anuncio vale algo sin estorbar la lectura.
+const BLOQUE_FICHA = import.meta.env.VITE_ADSENSE_SLOT_FICHA ?? ''
 
 const minimo = computed(() => minimoHistorico(producto.value))
 
@@ -266,135 +270,128 @@ const subtitulo = computed(() =>
     <template v-else>
       <MigasDePan :items="migas" />
 
-      <!-- ——— la prenda, con su sello al lado ——— -->
-      <header class="cabecera">
-        <BaseTicket class="cabecera__imagen" :relleno="false">
-          <div class="detalle__marco">
-            <img
-              v-if="producto.imagen"
-              :src="producto.imagen"
-              :alt="producto.nombre"
-              class="detalle__foto"
-              fetchpriority="high"
-              decoding="async"
-            />
-            <PrendaArt v-else :alto="220" :fondo="false" />
-          </div>
-        </BaseTicket>
-
-        <div class="cabecera__texto">
+      <!-- ——— titular editorial, a todo el ancho ——— -->
+      <header class="ficha-head">
+        <div class="ficha-head__texto">
           <p v-if="subtitulo" class="eyebrow">
             {{ subtitulo
             }}<template v-if="producto.codigo"> · {{ producto.codigo }}</template>
           </p>
-
-          <h1 class="display cabecera__titulo">{{ producto.nombre }}</h1>
-          <div class="cabecera__acciones">
-            <BotonDeseado :producto-id="producto.id" />
-          </div>
-
-          <div v-if="masBarato" class="cabecera__resumen">
-            <div>
-              <p class="mono cabecera__etiqueta">Desde</p>
-              <p class="cabecera__monto">
-                {{ formatearPrecio(masBarato.precio) }}
-              </p>
-              <p v-if="variosColores" class="mono cabecera__aviso">
-                Precio del modelo: abajo está el color de cada oferta.
-              </p>
-              <p v-if="minimo" class="mono cabecera__minimo">
-                Mínimo que hemos visto: {{ formatearPrecio(minimo.precio) }}
-              </p>
-              <p v-if="maximo" class="mono cabecera__maximo">
-                Máximo que hemos visto: {{ formatearPrecio(maximo.precio) }}
-              </p>
-              <p class="mono cabecera__disponibilidad">
-                {{ ofertasDisponibles }}
-                {{ ofertasDisponibles === 1 ? 'tienda disponible' : 'tiendas disponibles' }}
-                <template v-if="tallasDisponibles.length">
-                  · {{ tallasDisponibles.length }}
-                  {{ tallasDisponibles.length === 1 ? 'talla' : 'tallas' }}
-                </template>
-              </p>
-            </div>
-
-            <!-- El sello se queda arriba: es lo que dice de un vistazo si hoy
-                 es buen momento, y ahí se ve sin bajar la página. -->
-            <SelloDescuento :porcentaje="sobreElMinimo" />
-          </div>
+          <h1 class="display ficha-head__titulo">{{ producto.nombre }}</h1>
         </div>
+        <BotonDeseado :producto-id="producto.id" />
       </header>
 
-      <!-- ——— dónde comprarla: el bloque que resuelve la visita ——— -->
-      <EligeTuTienda :ofertas="ofertasDelModelo" :comparando="comparando" />
+      <div class="ficha-grid">
+        <!-- ——— izquierda: la prenda, el precio y su historial ——— -->
+        <div class="columna">
+          <BaseTicket class="compra__imagen" :relleno="false">
+            <div class="detalle__marco">
+              <img
+                v-if="producto.imagen"
+                :src="producto.imagen"
+                :alt="producto.nombre"
+                class="detalle__foto"
+                fetchpriority="high"
+                decoding="async"
+              />
+              <PrendaArt v-else :alto="220" :fondo="false" />
+            </div>
+          </BaseTicket>
 
-      <!-- Aquí iba un anuncio (BLOQUE_FICHA). Se quitó el 01-12: quedaba
-           metido entre la compra y el historial de precios. La ficha conserva
-           solo el anuncio del cierre de la página (DefaultLayout). -->
-
-      <!-- ——— características ——— -->
-      <section v-if="tieneFicha" class="bloque">
-        <h2 class="display bloque__titulo">Características</h2>
-        <FichaCaracteristicas :specs="producto.specs" />
-      </section>
-
-      <!-- ——— descripción ——— -->
-      <section v-if="producto.descripcion" class="bloque">
-        <h2 class="display bloque__titulo">Descripción</h2>
-
-        <BaseTicket>
-          <p class="bloque__parrafo">{{ producto.descripcion }}</p>
-        </BaseTicket>
-      </section>
-
-      <!-- ——— lo que hay que saber ——— -->
-      <section v-if="tieneDestacadas" class="bloque">
-        <h2 class="display bloque__titulo">Lo que hay que saber</h2>
-
-        <BaseTicket>
-          <ul class="destacadas">
-            <li v-for="(x, i) in producto.destacadas" :key="i">{{ x }}</li>
-          </ul>
-        </BaseTicket>
-      </section>
-
-      <!-- ——— a favor / en contra ——— -->
-      <section v-if="tieneJuicio" class="bloque">
-        <h2 class="display bloque__titulo">A favor y en contra</h2>
-
-        <BaseTicket>
-          <div class="juicio">
-            <div v-if="producto.pros?.length">
-              <p class="eyebrow juicio__pros">A favor</p>
-              <ul class="juicio__lista juicio__lista--pros">
-                <li v-for="(x, i) in producto.pros" :key="i">{{ x }}</li>
-              </ul>
+          <BaseTicket v-if="masBarato" class="compra__precio" columna>
+            <div class="compra__fila">
+              <div>
+                <p class="mono precio__etiqueta">Desde</p>
+                <p class="precio__monto">{{ formatearPrecio(masBarato.precio) }}</p>
+              </div>
+              <!-- El sello: de un vistazo dice si hoy es buen momento. -->
+              <SelloDescuento :porcentaje="sobreElMinimo" />
             </div>
 
-            <div v-if="producto.contras?.length">
-              <p class="eyebrow juicio__contras">En contra</p>
-              <ul class="juicio__lista juicio__lista--contras">
-                <li v-for="(x, i) in producto.contras" :key="i">{{ x }}</li>
-              </ul>
+            <p v-if="variosColores" class="mono precio__nota">
+              Precio del modelo: abajo está el color de cada oferta.
+            </p>
+
+            <dl class="datos">
+              <div v-if="minimo" class="datos__par">
+                <dt class="mono">Mínimo visto</dt>
+                <dd class="mono datos__min">{{ formatearPrecio(minimo.precio) }}</dd>
+              </div>
+              <div v-if="maximo" class="datos__par">
+                <dt class="mono">Máximo visto</dt>
+                <dd class="mono datos__max">{{ formatearPrecio(maximo.precio) }}</dd>
+              </div>
+              <div class="datos__par">
+                <dt class="mono">Disponible</dt>
+                <dd class="mono">{{ ofertasDisponibles }} {{ ofertasDisponibles === 1 ? 'tienda' : 'tiendas' }}<template v-if="tallasDisponibles.length"> · {{ tallasDisponibles.length }} {{ tallasDisponibles.length === 1 ? 'talla' : 'tallas' }}</template></dd>
+              </div>
+            </dl>
+          </BaseTicket>
+
+          <!-- Historial: sube a la izquierda para verse sin bajar hasta el final. -->
+          <section class="panel">
+            <h2 class="panel__titulo">Historial de precios</h2>
+            <PrecioHabitual
+              :ofertas="producto.precios ?? []"
+              :historial="producto.historial ?? []"
+            />
+            <GraficoPrecios :historial="producto.historial ?? []" :banda="banda" />
+          </section>
+        </div>
+
+        <!-- ——— derecha: dónde comprarla (lo que resuelve la visita) ——— -->
+        <div class="columna">
+          <EligeTuTienda :ofertas="ofertasDelModelo" :comparando="comparando" />
+        </div>
+      </div>
+
+      <!-- ——— contenido largo, a todo el ancho y en dos columnas ——— -->
+      <div class="ficha-extra">
+        <section v-if="tieneFicha" class="bloque">
+          <h2 class="display bloque__titulo">Características</h2>
+          <FichaCaracteristicas :specs="producto.specs" />
+        </section>
+
+        <section v-if="producto.descripcion" class="bloque">
+          <h2 class="display bloque__titulo">Descripción</h2>
+          <BaseTicket>
+            <p class="bloque__parrafo">{{ producto.descripcion }}</p>
+          </BaseTicket>
+        </section>
+
+        <section v-if="tieneDestacadas" class="bloque">
+          <h2 class="display bloque__titulo">Lo que hay que saber</h2>
+          <BaseTicket>
+            <ul class="destacadas">
+              <li v-for="(x, i) in producto.destacadas" :key="i">{{ x }}</li>
+            </ul>
+          </BaseTicket>
+        </section>
+
+        <section v-if="tieneJuicio" class="bloque">
+          <h2 class="display bloque__titulo">A favor y en contra</h2>
+          <BaseTicket>
+            <div class="juicio">
+              <div v-if="producto.pros?.length">
+                <p class="eyebrow juicio__pros">A favor</p>
+                <ul class="juicio__lista juicio__lista--pros">
+                  <li v-for="(x, i) in producto.pros" :key="i">{{ x }}</li>
+                </ul>
+              </div>
+
+              <div v-if="producto.contras?.length">
+                <p class="eyebrow juicio__contras">En contra</p>
+                <ul class="juicio__lista juicio__lista--contras">
+                  <li v-for="(x, i) in producto.contras" :key="i">{{ x }}</li>
+                </ul>
+              </div>
             </div>
-          </div>
-        </BaseTicket>
-      </section>
+          </BaseTicket>
+        </section>
 
-      <!-- ——— historial ———
-           La sección se muestra SIEMPRE. Antes se ocultaba entera cuando no
-           había datos, y con un backend sin historial nadie llegaba a saber
-           que esta parte existe. -->
-      <section class="panel">
-        <h2 class="panel__titulo">Historial de precios</h2>
-
-        <PrecioHabitual
-          :ofertas="producto.precios ?? []"
-          :historial="producto.historial ?? []"
-        />
-
-        <GraficoPrecios :historial="producto.historial ?? []" :banda="banda" />
-      </section>
+        <AdSlot :bloque="BLOQUE_FICHA" :alto="96" class="detalle__anuncio" />
+      </div>
     </template>
   </section>
 </template>
@@ -471,6 +468,116 @@ const subtitulo = computed(() =>
     padding-left: var(--cep-sp-6);
     border-left: 1px dashed var(--cep-line-media);
   }
+}
+/* ——— rework editorial: titular a todo el ancho + dos columnas ——— */
+.ficha-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cep-sp-4);
+  margin: var(--cep-sp-5) 0 var(--cep-sp-6);
+}
+.ficha-head__titulo {
+  margin: var(--cep-sp-1) 0 0;
+  font-size: var(--cep-fs-3xl);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.ficha-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cep-sp-6);
+}
+@media (min-width: 860px) {
+  .ficha-grid {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: var(--cep-sp-8);
+    align-items: start;
+  }
+}
+.columna {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cep-sp-5);
+}
+.columna > .panel {
+  margin: 0;
+}
+.compra__fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cep-sp-4);
+}
+.precio__etiqueta {
+  margin: 0;
+  font-size: var(--cep-fs-xs);
+  color: var(--cep-muted);
+}
+.precio__monto {
+  margin: var(--cep-sp-05) 0 0;
+  font-family: var(--cep-font-display);
+  font-size: var(--cep-fs-4xl);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.precio__nota {
+  margin: var(--cep-sp-3) 0 0;
+  font-size: var(--cep-fs-xs);
+  color: var(--cep-muted);
+}
+.datos {
+  margin: var(--cep-sp-4) 0 0;
+  padding: var(--cep-sp-3) 0 0;
+  border-top: 1px solid var(--cep-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cep-sp-2);
+}
+.datos__par {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cep-sp-3);
+  font-size: var(--cep-fs-xs);
+}
+.datos__par dt {
+  color: var(--cep-muted);
+}
+.datos__par dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.datos__min {
+  color: var(--cep-exito);
+}
+.datos__max {
+  color: var(--cep-alerta);
+}
+/* Contenido largo (características, descripción, pros/contras) a todo el ancho,
+   en dos columnas para no dejar líneas de texto larguísimas ni huecos. */
+.ficha-extra {
+  margin-top: var(--cep-sp-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cep-sp-6);
+}
+@media (min-width: 860px) {
+  .ficha-extra {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.ficha-extra .bloque {
+  margin-top: 0;
+}
+.ficha-extra .detalle__anuncio {
+  grid-column: 1 / -1;
+}
+
+.detalle__anuncio {
+  margin-top: var(--cep-sp-10);
 }
 
 /* ——— bloques de la ficha ——— */

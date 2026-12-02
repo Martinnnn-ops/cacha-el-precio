@@ -28,8 +28,8 @@ const lema = computed(() => lemaCategoria(props.categoria, props.cantidad))
       <span class="baldosa__cta">Ver ofertas →</span>
     </div>
 
-    <div class="baldosa__arte" :class="`acento-${indice % 3}`">
-      <PrendaArt :alto="86" trazo="rgba(255,255,255,0.85)" :fondo="false" />
+    <div class="baldosa__arte">
+      <PrendaArt :alto="86" trazo="var(--cep-muted)" :fondo="false" />
     </div>
   </RouterLink>
 </template>
@@ -86,5 +86,9 @@ const lema = computed(() => lemaCategoria(props.categoria, props.cantidad))
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Papel suave, no un flood de color: mantiene el contraste tinta/papel de la
+     tarjeta sin meter un bloque saturado que desentona con el resto. */
+  background: var(--cep-sunken);
+  border-left: 1px solid var(--cep-line);
 }
 </style>

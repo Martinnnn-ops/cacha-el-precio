@@ -57,7 +57,7 @@
   --cep-sp-16: 64px;
 
   /* ——— maquetación ——— */
-  --cep-container: 1180px;
+  --cep-container: 1280px;
   --cep-gutter: var(--cep-sp-5);
 
   /* ——— radios ——— */
@@ -84,17 +84,18 @@
   --cep-z-skip: 60;
 
   /* ——— color ——— */
-  --cep-bg: #eae6d9;
-  --cep-sunken: #ddd7c4;
+  --cep-bg: #efeae0;
+  --cep-sunken: #e2dccc;
   --cep-surface: #ffffff;
   --cep-ink: #22271f;
   --cep-on-ink: #eae6d9;
   --cep-on-accent: #ffffff;
-  /* Acento terracota de la marca. #984028 da 6.8:1 con texto blanco encima
-     (botones) y sobre la tarjeta blanca, 5.4:1 sobre el fondo y 4.7:1 sobre
-     el pie. El primero del rework (#a8482e) daba 4.0:1 sobre el pie, bajo el
-     mínimo de 4.5:1, y el humo lo frenó. */
-  --cep-accent: #984028;
+  /* Rework editorial (papel y tinta): el acento es carbón, no color. #2c2922
+     con texto blanco encima (botones) sobra contraste, y sobre el papel la
+     jerarquía la marcan el peso, la forma y las reglas finas, no el matiz. Las
+     semánticas (guardar, deseado, alerta) ponen el poco color que hay; la marca
+     conserva su terracota en el logo de la etiqueta. */
+  --cep-accent: #2c2922;
   --cep-exito: #2f6b4f;
   /* El corazón de "Guardar": 5.3:1 sobre la tarjeta blanca (y 5.2:1 el de noche). */
   --cep-deseado: #c2306f;
@@ -149,11 +150,11 @@
 
   --cep-ink: #ede9dd;
   --cep-on-ink: #211f1a;
-  /* En oscuro el acento se aclara: encima va tinta, no blanco. Terracota
-     #e08a5a: ~5.2:1 como texto de enlace sobre la tarjeta #322e28, y con la
-     tinta #10161d encima (botones) sobra contraste. */
+  /* Rework editorial: en oscuro el acento es piedra/pergamino clara; encima va
+     tinta (#10161d) en los botones. #d8cfbb da ~9:1 como texto sobre la tarjeta
+     #322e28 y sobra con la tinta encima. Papel y tinta también de noche. */
   --cep-on-accent: #10161d;
-  --cep-accent: #e08a5a;
+  --cep-accent: #d8cfbb;
   --cep-exito: #5fbb8d;
   --cep-deseado: #f27aa9;
   /* Estos dos se aclaran un punto respecto de antes. Al subir la tarjeta a

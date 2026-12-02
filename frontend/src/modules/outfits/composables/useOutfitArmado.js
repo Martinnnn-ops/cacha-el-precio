@@ -2,6 +2,7 @@ import { computed } from 'vue'
 
 import { useComparadorStore } from '@/modules/comparador/store/comparador.store'
 import { IDS_PARTES, parteDeProducto, vaEnUnOutfit } from '@/modules/outfits/data/partes'
+import { sirveParaEstilo } from '@/modules/outfits/data/estilo'
 import { precioMasBajo } from '@/shared/utils/precios'
 
 // Rellena una plantilla con prendas reales del catálogo.
@@ -12,10 +13,11 @@ import { precioMasBajo } from '@/shared/utils/precios'
 export function useOutfitArmado() {
   const catalogo = useComparadorStore()
 
-  // La prenda más barata de una parte, opcionalmente acotada a unas categorías
-  // y a un género (las unisex sirven para los dos). Sin género, mezclaba un
-  // polerón de mujer con una sandalia de hombre en el mismo outfit.
-  function masBarataDe(parte, categorias, genero = '', excluir = []) {
+  // La prenda más barata de una parte, acotada a unas categorías, a un género
+  // (las unisex sirven para los dos), a una lista de palabras a excluir y al
+  // estilo del outfit (oficina = formal, etc.). Juntos evitan mezclar un polerón
+  // de mujer con una sandalia de hombre, o meter un buzo en un look formal.
+  function masBarataDe(parte, categorias, genero = '', excluir = [], estilo) {
     const deLaParte = catalogo.productos.filter((p) => {
       if (parteDeProducto(p) !== parte) return false
       if (!vaEnUnOutfit(p, excluir)) return false
@@ -38,8 +40,15 @@ export function useOutfitArmado() {
 
     if (conPrecio.length === 0) return null
 
-    return conPrecio.sort((a, b) => a.oferta.precio - b.oferta.precio)[0]
-      .producto
+    // Primero las que pegan con el estilo del outfit (oficina = formal, etc.); si
+    // ninguna pega, se cae a todas: mejor una prenda aunque no sea ideal que
+    // dejar la ranura vacía.
+    const delEstilo = estilo
+      ? conPrecio.filter(({ producto }) => sirveParaEstilo(producto, estilo))
+      : conPrecio
+    const pool = delEstilo.length ? delEstilo : conPrecio
+
+    return pool.sort((a, b) => a.oferta.precio - b.oferta.precio)[0].producto
   }
 
   /** Plantilla automática → ids por parte. */
@@ -54,7 +63,7 @@ export function useOutfitArmado() {
       if (especifica && !(parte in porParte)) return
       const categorias = porParte[parte]
 
-      const producto = masBarataDe(parte, categorias, genero, plantilla.excluir)
+      const producto = masBarataDe(parte, categorias, genero, plantilla.excluir, plantilla.estilo)
 
       if (producto) prendas[parte] = producto.id
     })
