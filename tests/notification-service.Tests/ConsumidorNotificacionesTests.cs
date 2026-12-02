@@ -230,6 +230,42 @@ public class ConsumidorNotificacionesTests
     }
 
     [Fact]
+    public async Task Una_cuenta_que_ya_existia_no_recibe_bienvenida()
+    {
+        var p = Armar();
+        // El evento es del 01-12 a las 22:00; la cuenta, de un mes antes.
+        DirectorioFalso.Creada = new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+        try
+        {
+            await p.Consumidor.ManejarAsync(Mensaje(Bienvenida), CancellationToken.None);
+        }
+        finally
+        {
+            DirectorioFalso.Creada = null;
+        }
+
+        Assert.Empty(p.Enviador.Enviados);
+        Assert.Equal(["m-1"], p.Cola.Borrados);
+    }
+
+    [Fact]
+    public async Task Una_cuenta_recien_creada_si_recibe_bienvenida()
+    {
+        var p = Armar();
+        DirectorioFalso.Creada = new DateTimeOffset(2026, 12, 1, 21, 58, 0, TimeSpan.Zero);
+        try
+        {
+            await p.Consumidor.ManejarAsync(Mensaje(Bienvenida), CancellationToken.None);
+        }
+        finally
+        {
+            DirectorioFalso.Creada = null;
+        }
+
+        Assert.Single(p.Enviador.Enviados);
+    }
+
+    [Fact]
     public async Task Bienvenida_sin_sub_va_a_la_dlq()
     {
         var p = Armar();
@@ -310,8 +346,14 @@ public class ConsumidorNotificacionesTests
 
     private sealed class DirectorioFalso : IDirectorioCorreos
     {
+        // Fecha de creación de la cuenta que devuelve; null = no se sabe.
+        public static DateTimeOffset? Creada { get; set; }
+
         public Task<string?> ObtenerCorreoAsync(string sub, CancellationToken ct) =>
             Task.FromResult<string?>("ana@correo.cl");
+
+        public Task<DateTimeOffset?> CreadaEnAsync(string sub, CancellationToken ct) =>
+            Task.FromResult(Creada);
     }
 
     /// <summary>La marca (event_id, owner) en memoria, como el UNIQUE de la base.</summary>

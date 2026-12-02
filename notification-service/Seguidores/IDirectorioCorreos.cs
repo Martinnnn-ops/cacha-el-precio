@@ -5,4 +5,9 @@ namespace Notification_Service.Seguidores;
 public interface IDirectorioCorreos
 {
     Task<string?> ObtenerCorreoAsync(string sub, CancellationToken ct);
+
+    // Cuándo se creó la cuenta, para que la bienvenida salga solo al registrarse
+    // y no a quien ya tenía cuenta. null = no se sabe (local, pruebas): se manda.
+    Task<DateTimeOffset?> CreadaEnAsync(string sub, CancellationToken ct) =>
+        Task.FromResult<DateTimeOffset?>(null);
 }
