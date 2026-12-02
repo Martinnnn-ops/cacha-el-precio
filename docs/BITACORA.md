@@ -2,6 +2,24 @@
 
 Última actualización: 02-12-2026.
 
+## 02-12 (mañana) · Lanzamiento: `development` → `main` y el primer CD a producción — Martín
+
+- **PR #81 (docs) y #82 (`development` → `main`, 423 commits, PR #1 a #81) mergeados** a las
+  07:31 y 07:34 UTC. `main` no tenía nada que `development` no tuviera: sin conflictos.
+- **El CD (`cd.yml`, run `46833778626`) desplegó de verdad**, no «verde porque AWS estaba
+  apagado»: CI → las 4 imágenes a GHCR → SSH a la EC2 → `✅ desplegado c8c5e87 y /health responde
+  200`. Es la primera vez que producción corre **imágenes armadas por el CI** (`:c8c5e87e4ece`) en
+  vez de compiladas en la EC2 (`:local`, `2d4cc1e`).
+- **Revisado después:** la EC2 en `c8c5e87`; Grafana, Loki, Prometheus, Alloy, Postgres y Caddy
+  siguieron arriba sin reiniciarse; el `.env` intacto (clave de Grafana y Gmail iguales); la API y
+  `www` responden 200; el lector de Kinesis y el consumidor de `cep-notificaciones` volvieron a
+  escuchar; 0 errores en los logs de los 4 servicios.
+- notification-service muestra al arrancar `libgssapi_krb5.so.2: cannot open shared object file`.
+  El servicio arranca bien y no se reinicia, así que parece inofensivo 🔎 (no se investigó más).
+- **El front no cambió:** `avisar-frontend.yml` corrió, pero el repo de Panditax todavía copia de
+  `development` (igual a `main` hoy). **Falta** que cambie `MONO_BRANCH` a `main` para que `www`
+  también salga solo de producción ([ADR-034](adr/034-cicd-con-github-actions.md)).
+
 ## 02-12 (madrugada) · Panel en tres pestañas, ficha y armario, y el repaso final — Martín
 
 - **PR #76 a #80 mergeados y publicados en `www`** (el front se avisó a mano con

@@ -45,7 +45,7 @@
 | | Tarea | Toca | Límite |
 |---|---|---|---|
 | ✅ | ~~**CI** con GitHub Actions: compilar y probar cada PR~~ — PR #55, 23-nov | `.github/workflows/` | 22-nov |
-| ✅ | ~~**CD**: imágenes en GHCR y despliegue **solo desde `main`**~~ — PR #55. ⚠️ No ha desplegado nada todavía: `main` sigue atrás (ver «PR `development` → `main`») | `.github/workflows/`, `docker-compose.yml`, `tools/desplegar.sh` | 25-nov |
+| ✅ | ~~**CD**: imágenes en GHCR y despliegue **solo desde `main`**~~ — PR #55. ✅ Primer despliegue real el 02-12 (`c8c5e87`, con el PR #82) | `.github/workflows/`, `docker-compose.yml`, `tools/desplegar.sh` | 25-nov |
 | ✅ | ~~**correlationId** en los pedidos y los eventos, y **logs JSON** en todos los servicios~~ — 28-nov, `feature/trazabilidad` | `Program.cs` de cada servicio, scraper | 25-nov |
 | ✅ | ~~**Lector de `cep-auditoria-precios`**: guarda todos los cambios y marca los sospechosos~~ — 28-nov, con DLQ y la pantalla «Seguir un barrido» | `product-service/`, `infra/mensajeria/topologia.json` | 27-nov |
 
@@ -77,7 +77,7 @@
 |---|---|---|---|
 | ✅ | ~~**Correo real (Gmail):** `smtp.env` en `.gitignore` y leído por `desplegar.sh` (hoy cada despliegue vuelve el correo a `log`), contraseña de aplicación de una cuenta del proyecto y prueba ❤️ → «Simular aviso» → el correo llega~~ — 01-12, PR #72: los avisos y la bienvenida salen por Gmail | `tools/desplegar.sh`, `.gitignore` | 1-dic |
 | 🔎 | ¿Los parsers de las otras tiendas cuentan tallas **agotadas**, como pasaba con Marathon? | `scraper-service/src/scraper/scrapers/` | 1-dic |
-| 🟢 | **PR `development` → `main`**: el lanzamiento (423 commits al 02-12). Publica también el front: acordarlo con Panditax y después `MONO_BRANCH: main` en su repo | — | 1-dic |
+| ✅ | ~~**PR `development` → `main`**: el lanzamiento (423 commits al 02-12). Publica también el front: acordarlo con Panditax y después `MONO_BRANCH: main` en su repo~~ — 02-12, PR #82: el CD desplegó `c8c5e87` en la EC2; **falta** que Panditax cambie `MONO_BRANCH` a `main` | — | 1-dic |
 | 🟢 | Video, informes y ensayo de la defensa individual | fuera del repo | 2-dic |
 | ⏸️ | Feed personalizado, rediseño visual completo, Kafka, ventana que rota por los sitemaps | — | después de la EFT |
 
