@@ -36,7 +36,7 @@
 | ✅ | ~~El panel de mensajería solo mira~~ ([ADR-032](adr/032-administracion-de-mensajeria.md)) | `gateway/Mensajeria/`, `frontend/src/modules/admin/` | 17-nov |
 | ✅ | ~~Docs ordenados y al día con Terraform~~: 10 documentos con el mismo estilo, README de servicios y `tests/` | `docs/`, los README | 18-nov |
 | ✅ | ~~**Revisar y mergear el PR de `feature/terraform`**~~ — PR #52, 18-nov | — | 20-nov |
-| 🟢 | Sincronizar el frontend con el repo de Panditax (allá sigue «Administrar») | `frontend/` (subtree, [DESARROLLO](DESARROLLO.md#el-frontend-y-el-repo-de-panditax)) | antes de desplegar `www` |
+| ✅ | ~~Sincronizar el frontend con el repo de Panditax (allá sigue «Administrar»)~~ — hecho: `www` sale de `development` y el 02-12 ya muestra el panel nuevo | `frontend/` (subtree, [DESARROLLO](DESARROLLO.md#el-frontend-y-el-repo-de-panditax)) | antes de desplegar `www` |
 | 🟢 | Quitar o justificar el código de crear/borrar que quedó sin rutas en el gateway | `gateway/Mensajeria/`, `tests/gateway.Tests/` | 2-dic |
 | 🟢 | `respaldar.sh` también vuelca el esquema `notification` | `tools/respaldar.sh` | 2-dic |
 
@@ -75,9 +75,9 @@
 
 | | Tarea | Toca | Límite |
 |---|---|---|---|
-| 🟢 | **Correo real (Gmail):** `smtp.env` en `.gitignore` y leído por `desplegar.sh` (hoy cada despliegue vuelve el correo a `log`), contraseña de aplicación de una cuenta del proyecto y prueba ❤️ → «Simular aviso» → el correo llega | `tools/desplegar.sh`, `.gitignore` | 1-dic |
+| ✅ | ~~**Correo real (Gmail):** `smtp.env` en `.gitignore` y leído por `desplegar.sh` (hoy cada despliegue vuelve el correo a `log`), contraseña de aplicación de una cuenta del proyecto y prueba ❤️ → «Simular aviso» → el correo llega~~ — 01-12, PR #72: los avisos y la bienvenida salen por Gmail | `tools/desplegar.sh`, `.gitignore` | 1-dic |
 | 🔎 | ¿Los parsers de las otras tiendas cuentan tallas **agotadas**, como pasaba con Marathon? | `scraper-service/src/scraper/scrapers/` | 1-dic |
-| 🟢 | **PR `development` → `main`**: el lanzamiento (382 commits al 30-11). Publica también el front: acordarlo con Panditax y después `MONO_BRANCH: main` en su repo | — | 1-dic |
+| 🟢 | **PR `development` → `main`**: el lanzamiento (423 commits al 02-12). Publica también el front: acordarlo con Panditax y después `MONO_BRANCH: main` en su repo | — | 1-dic |
 | 🟢 | Video, informes y ensayo de la defensa individual | fuera del repo | 2-dic |
 | ⏸️ | Feed personalizado, rediseño visual completo, Kafka, ventana que rota por los sitemaps | — | después de la EFT |
 

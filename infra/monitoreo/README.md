@@ -52,6 +52,19 @@ flowchart LR
 
 El `correlationId` se pega en la caja de arriba: el de un pedido (cabecera `X-Correlation-Id`) o el
 de un barrido (`barrido-paris-20261128T000012Z`). Por dentro es `{servicio=~".+"} |= "<id>"`.
+Desde el panel de admin (pestaña Ingesta) se llega con **«Ver logs ↗»**, que abre este panel con el
+id y el rango de tiempo del barrido ya puestos. La fecha del id está en **UTC** y Grafana muestra
+la hora de Chile (`T060209Z` = 03:02 en verano).
+
+El id **no es una etiqueta de Loki** (las etiquetas son `servicio` y `nivel`): hay uno por barrido y
+por pedido, y Loki se pone lento con etiquetas de valores infinitos. Se busca como texto.
+
+**Cómo leer los dos gráficos de Kinesis:**
+
+| Gráfico | Qué mide | Lo normal | Qué significa un pico |
+|---|---|---|---|
+| Precios que entran (`IncomingRecords`, suma cada 5 min) | lo que el scraper escribe en el stream | 0 casi todo el día y un grupo de barras por barrido (la más alta es Falabella) | un barrido |
+| Atraso del lector (`IteratorAgeMilliseconds`, máximo) | la edad del precio más viejo sin leer | 0, aun durante un barrido | el lector estuvo parado (por ejemplo, el lab apagado) y retomó desde su checkpoint; si pasa de 1 h salta la alarma |
 
 ---
 

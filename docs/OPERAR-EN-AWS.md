@@ -336,6 +336,13 @@ ssh -i ~/labsuser.pem ec2-user@$INFRA_IP \
 - **Apágalo con `stop`, no con `down`:** el CD borra las imágenes que ningún contenedor usa, y
   con `down` se volverían a bajar los ~3,6 GB.
 - **La clave:** la escribe `desplegar.sh`, y si falta la agrega el CD (`tools/cd-remoto.sh`).
+- **¿Cambia la clave?** Mientras exista la misma EC2, **no**: apagar el lab solo detiene la
+  máquina (el disco y el `.env` quedan), y tanto `desplegar.sh` como el CD leen la clave que ya
+  está y la vuelven a escribir igual. **Sí cambia después de `tf.sh apagar`**, que destruye la EC2:
+  la máquina nueva trae otro `.env` y otro volumen de Grafana, así que se vuelve a sacar con el paso 2.
+- **Al prender el lab, el «atraso del lector» muestra un pico** (minutos u horas, según cuánto
+  estuvo apagado). Es esperado: el lector retoma desde su checkpoint los precios que quedaron en
+  el stream y baja a 0 en cuanto se pone al día.
 - **Si el puerto 3000 de tu PC está ocupado:** `-L 3001:127.0.0.1:3000` y abre `localhost:3001`.
 - **La fila de AWS vacía:** Grafana lee CloudWatch con el `LabRole` de la EC2. Si el lab lo niega,
   el resto del tablero funciona igual 🔎.

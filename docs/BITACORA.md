@@ -1,6 +1,36 @@
 # Bitácora del proyecto
 
-Última actualización: 30-11-2026.
+Última actualización: 02-12-2026.
+
+## 02-12 (madrugada) · Panel en tres pestañas, ficha y armario, y el repaso final — Martín
+
+- **PR #76 a #80 mergeados y publicados en `www`** (el front se avisó a mano con
+  `avisar-frontend.yml`; la nueva versión se comprueba porque cambia el `index-*.js`).
+- **Panel de admin (#76, #79):** tres tarjetas, una por flujo (Ingesta, Avisos, Kinesis), y en cada
+  pestaña un **mapa** con los contadores en vivo. Avisos es el «exchange»: cada flecha lleva la
+  *filter policy* leída de AWS y «Probar» ilumina el camino hasta Gmail. Ingesta tiene el último
+  barrido de cada tienda con **«Ver logs ↗»**, que abre Grafana con su `correlationId` y el rango
+  de tiempo ya puestos. Kinesis enlaza a los dos gráficos de CloudWatch. Se sacaron los párrafos de
+  explicación: eso va en la presentación ([MENSAJERIA](MENSAJERIA.md#administración-t11)).
+- **Ficha (#77, #78):** a todo el ancho; la descripción sube junto a las tiendas con «Leer más»; el
+  gráfico más grande. Una fila por tienda: las variantes de la misma tienda (colores) quedan
+  plegadas en «+N opciones más» y se quitan las ofertas repetidas por URL (New Balance 574: de 66
+  filas a 3).
+- **Armario (#80):** cada outfit guardado muestra sus prendas (foto, capa, precio de hoy) y el total.
+- **Barrido de las 03:03 UTC:** las 7 tiendas OK (Falabella 2.864 ofertas, Marathon 418, Paris 420,
+  Hites 383, H&M 317, Skechers 231, La Polar 100). Kinesis: 13.379 precios en 24 h, 22.985 lecturas
+  guardadas, 907 de 8.785 ofertas ya con precio habitual.
+- **DLQ `cep-ofertas-crudas-dlq` con 34 mensajes:** ~31 rechazos por la política de ropa infantil
+  ([ADR-028](adr/028-armario-personal-y-politica-catalogo.md)) y 3 precios inválidos. Son errores
+  **definitivos**: reintentarlos los devuelve a la DLQ. Se deja así para la EFT.
+- **Lectura del atraso del lector (IteratorAge):** plano en 0 durante los tres barridos, y un pico de
+  ~37 min a las 04:05 UTC, cuando se apagó el lab. El lector retomó desde su checkpoint y se puso
+  al día en minutos: es la prueba de que con el consumidor caído no se pierde ningún precio.
+- **Repaso final:** los 11 contenedores arriba; la EC2 corre el mismo backend que `development`
+  (lo que se mergeó después es solo frontend y documentos); CI verde; ningún PR abierto.
+  `development` va **423 commits** delante de `main`. Las ramas `docs/cierre-30-nov`,
+  `feature/deployment-infrastructure` y `feature/productor-cambios-oferta` quedaron viejas
+  (lo suyo ya entró por otros PR).
 
 ## 01-12 (noche) · Pulido del armario, la portada y la ficha — Martín
 
