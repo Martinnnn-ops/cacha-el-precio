@@ -1843,15 +1843,22 @@ try {
       )
     }
 
+    // Desde el 01-12 no hay combinaciones fijas publicadas (la que había estaba
+    // rota), pero el mecanismo sigue: se prueba con una plantilla de prueba.
+    const fija = FIJAS[0] ?? {
+      id: 'prueba',
+      nombre: 'Prueba',
+      prendas: { cabeza: '8', 'torso-base': '1', piernas: '2', calzado: '9' },
+    }
     check(
       'las plantillas fijas descartan lo que ya no existe',
       resumir(
         armar({
-          ...FIJAS[0],
-          prendas: { ...FIJAS[0].prendas, calzado: 'no-existe' },
+          ...fija,
+          prendas: { ...fija.prendas, calzado: 'no-existe' },
         }),
       ).piezas.length ===
-        Object.keys(FIJAS[0].prendas).length - 1,
+        Object.keys(fija.prendas).length - 1,
     )
   }
 
@@ -1905,7 +1912,7 @@ try {
     check('  con precio y número de tiendas', /Desde/.test(galeria) && /\d+ tiendas?/.test(galeria))
     check(
       '  distingue las automáticas de las elegidas a mano',
-      galeria.includes('Se arma solo') && galeria.includes('Selección propia'),
+      galeria.includes('Se arma solo') && ((await load('/src/modules/outfits/data/plantillas.js')).FIJAS.length === 0 || galeria.includes('Selección propia')),
     )
 
     // Con una sola fuente de precio no se puede fingir una comparación: el

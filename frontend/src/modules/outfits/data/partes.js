@@ -140,6 +140,34 @@ export function partesQueOcupa(producto) {
   return parte ? [parte] : []
 }
 
+// Para las tarjetas angostas: «Torso · capa intermedia» se partía en pedazos.
+const NOMBRE_CORTO = {
+  cabeza: 'Cabeza',
+  'torso-base': 'Torso',
+  'torso-intermedia': 'Capa media',
+  'torso-abrigo': 'Abrigo',
+  interior: 'Interior',
+  piernas: 'Piernas',
+  calcetines: 'Calcetines',
+  calzado: 'Calzado',
+}
+
+export function nombreCortoParte(id) {
+  return NOMBRE_CORTO[id] ?? nombreParte(id)
+}
+
+// Existen en el catálogo, pero no son ropa para armar un outfit de calle:
+// salían en «Lo más barato» un sombrero de disfraz y un gorro de natación.
+const NO_ES_DE_OUTFIT = [
+  'disfraz', 'disfraces', 'natacion', 'playa', 'piscina', 'halloween', 'futbol', 'escolar',
+  'pantufla', 'pantuflas',
+]
+
+export function vaEnUnOutfit(producto, excluir = []) {
+  const nombre = (producto?.nombre ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  return ![...NO_ES_DE_OUTFIT, ...excluir].some((w) => new RegExp(`\\b${w}\\b`).test(nombre))
+}
+
 export function nombreParte(id) {
   return PARTES.find((p) => p.id === id)?.nombre ?? id
 }

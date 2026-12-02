@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
@@ -21,7 +21,13 @@ const { cargando, error, actualizadoEn, datosDesactualizados, productos } =
 
 const BLOQUE_LISTADO = import.meta.env.VITE_ADSENSE_SLOT_LISTADO ?? ''
 
+// Un outfit es para alguien: sin esto se mezclaban prendas de mujer y de
+// hombre en la misma tarjeta. Al usarlo, el perchero queda en el mismo género.
+const GENEROS = ['Mujer', 'Hombre']
+const genero = ref(outfit.genero === 'Hombre' ? 'Hombre' : 'Mujer')
+
 function usar(prendas) {
+  outfit.genero = genero.value
   outfit.ponerOutfit(prendas)
   router.push({ name: 'armar' })
 }
@@ -58,17 +64,26 @@ onMounted(() => catalogo.cargarProductos())
 
     <template v-else>
       <section class="seccion">
-        <h2 class="seccion-titulo">Se arman solos</h2>
-        <p class="mono muted seccion__nota">
-          Cogen la prenda más barata de cada tipo, así que cambian cuando
-          cambian los precios.
-        </p>
+        <div class="seccion__cabecera">
+          <div>
+            <h2 class="seccion-titulo">Se arman solos</h2>
+            <p class="mono muted seccion__nota">
+              Usan la prenda más barata de cada tipo, así que cambian cuando
+              cambian los precios.
+            </p>
+          </div>
+          <div class="segmentado" role="radiogroup" aria-label="Para quién">
+            <button v-for="g in GENEROS" :key="g" type="button" role="radio" :aria-checked="genero === g"
+              @click="genero = g">{{ g }}</button>
+          </div>
+        </div>
 
         <div class="rejilla">
           <OutfitCard
             v-for="plantilla in AUTOMATICAS"
             :key="plantilla.id"
             :plantilla="plantilla"
+            :genero="genero"
             @usar="usar"
           />
         </div>
@@ -109,6 +124,24 @@ onMounted(() => catalogo.cargarProductos())
   margin: 0 0 var(--cep-sp-4);
   color: var(--cep-muted);
 }
+.seccion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cep-sp-3);
+  margin-bottom: var(--cep-sp-4);
+}
+.seccion__cabecera .seccion__nota {
+  margin: 0;
+}
+.segmentado { display: inline-flex; border: 1px solid var(--cep-line-media); border-radius: var(--cep-r-pill); overflow: hidden; }
+.segmentado button {
+  font: inherit; font-size: var(--cep-fs-sm); padding: var(--cep-sp-1) var(--cep-sp-4); min-height: 2rem;
+  border: 0; background: var(--cep-surface); color: var(--cep-muted); cursor: pointer;
+}
+.segmentado button + button { border-left: 1px solid var(--cep-line); }
+.segmentado button[aria-checked='true'] { background: var(--cep-wash, var(--cep-sunken)); color: var(--cep-ink); font-weight: 600; }
 .seccion__nota {
   margin: 0 0 var(--cep-sp-4);
   font-size: var(--cep-fs-xs);

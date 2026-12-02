@@ -13,6 +13,7 @@ export const ETIQUETAS = {
   'notificaciones-dlq': 'Avisos que no se pudieron enviar',
   'auditoria-precios': 'Auditoría de cambios de precio',
   'precios-dlq': 'Lecturas de precio que el lector no pudo procesar',
+  cuentas: 'Cuentas nuevas (bienvenida)',
 }
 
 export const etiqueta = (nombre) => ETIQUETAS[sinPrefijo(nombre)] ?? null
@@ -60,9 +61,10 @@ export const FLUJOS = [
       'Regla 2: a cep-auditoria-precios llega todo, sin filtro, para tener el historial.',
       'notification-service lee cep-notificaciones, busca quién sigue la prenda y le arma el correo.',
       'Un aviso que no se puede procesar termina en cep-notificaciones-dlq con su diagnóstico.',
+      'Un segundo tópico, cep-cuentas, reparte a la misma cola: cuando alguien entra por primera vez, el gateway publica cuenta.creada y le llega el correo de bienvenida (una sola vez: el eventId sale de su cuenta).',
     ],
     colas: ['notificaciones', 'notificaciones-dlq', 'auditoria-precios'],
-    topicos: ['cambios-oferta'],
+    topicos: ['cambios-oferta', 'cuentas'],
   },
   {
     id: 'flujo3',
@@ -103,9 +105,10 @@ export const TIPOS_AVISO = {
   'precio.bajo': 'Bajó de precio',
   'oferta.agotada': 'Se agotó',
   'oferta.repuesta': 'Volvió a estar disponible',
+  'cuenta.creada': 'Bienvenida',
 }
 
-const PLURAL = { 'precio.bajo': 'bajas de precio', 'oferta.agotada': 'agotados', 'oferta.repuesta': 'reposiciones' }
+const PLURAL = { 'precio.bajo': 'bajas de precio', 'oferta.agotada': 'agotados', 'oferta.repuesta': 'reposiciones', 'cuenta.creada': 'cuentas nuevas (bienvenida)' }
 const CAMPOS = { discountPct: 'descuento' }
 const UNIDAD = { discountPct: '%' }
 

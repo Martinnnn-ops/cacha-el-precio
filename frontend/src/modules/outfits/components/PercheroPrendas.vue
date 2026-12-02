@@ -44,10 +44,19 @@ const porParte = computed(() =>
 
 const pastillas = computed(() => [
   { id: 'todo', nombre: 'Todo', total: Object.values(porParte.value).reduce((n, l) => n + l.length, 0) },
+  // La pestaña elegida no se esconde aunque quede en 0: si desaparecía, no
+  // había cómo saber dónde estabas ni cómo salir (01-12).
   ...PARTES.map((p) => ({ id: p.id, nombre: CORTOS[p.id], total: porParte.value[p.id].length }))
-    .filter((p) => p.total > 0),
+    .filter((p) => p.total > 0 || p.id === props.parte),
 ])
-const sinPrendas = computed(() => PARTES.filter((p) => porParte.value[p.id].length === 0).map((p) => p.nombre))
+
+const hayFiltros = computed(() => Boolean(genero.value || tallaRopa.value || tallaCalzado.value || busqueda.value.trim()))
+function quitarFiltros() {
+  genero.value = ''
+  tallaRopa.value = ''
+  tallaCalzado.value = ''
+  busqueda.value = ''
+}
 
 const busqueda = ref('')
 const orden = ref('precio')
@@ -154,17 +163,26 @@ function alternar(item) {
         </button>
       </li>
     </ul>
-    <p v-else class="muted perchero__vacio">
-      No hay prendas con esos filtros. Prueba con otra talla o con «Todos».
-    </p>
+    <div v-else class="perchero__vacio" role="status">
+      <p class="perchero__vacio-titulo">
+        No encontramos {{ parte === 'todo' ? 'prendas' : CORTOS[parte].toLowerCase() }}{{ genero ? ` de ${genero.toLowerCase()}` : '' }}
+        con estos filtros.
+      </p>
+      <p class="muted">Puedes ver todo el perchero o quitar los filtros que elegiste.</p>
+      <div class="perchero__vacio-acciones">
+        <BaseButton v-if="parte !== 'todo'" variante="secundario" tamano="chico" @click="emit('update:parte', 'todo')">
+          Ver todo el perchero
+        </BaseButton>
+        <BaseButton v-if="hayFiltros" variante="texto" tamano="chico" @click="quitarFiltros">
+          Quitar filtros
+        </BaseButton>
+      </div>
+    </div>
 
     <BaseButton v-if="prendas.length > limite" variante="secundario" @click="limite += 24">
       Ver más prendas ({{ prendas.length - limite }})
     </BaseButton>
 
-    <p v-if="sinPrendas.length" class="mono muted perchero__faltan">
-      Todavía no tenemos prendas para: {{ sinPrendas.join(' · ').toLowerCase() }}.
-    </p>
   </section>
 </template>
 
@@ -175,7 +193,8 @@ function alternar(item) {
 .perchero__conteo { margin: 0; font-size: var(--cep-fs-xs); }
 
 /* Pastillas por parte: se desplazan de lado en el teléfono en vez de partirse. */
-.pastillas { display: flex; gap: var(--cep-sp-2); overflow-x: auto; padding-bottom: var(--cep-sp-1); scrollbar-width: none; }
+/* Se envuelven en vez de desplazarse: la última quedaba cortada a la derecha. */
+.pastillas { display: flex; flex-wrap: wrap; gap: var(--cep-sp-2); }
 .pastillas::-webkit-scrollbar { display: none; }
 .pastilla {
   flex: none; display: inline-flex; align-items: center; gap: var(--cep-sp-2);
@@ -239,6 +258,11 @@ function alternar(item) {
 }
 .prenda__precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cep-sp-2); margin-top: var(--cep-sp-1); font-size: var(--cep-fs-xs); }
 .prenda__precio strong { font-size: var(--cep-fs-md); color: var(--cep-exito); }
-.perchero__vacio { margin: 0; padding: var(--cep-sp-8) 0; text-align: center; }
-.perchero__faltan { margin: 0; font-size: var(--cep-fs-xs); }
+.perchero__vacio {
+  display: grid; justify-items: center; gap: var(--cep-sp-2); text-align: center;
+  padding: var(--cep-sp-8) var(--cep-sp-4); border: 1px dashed var(--cep-line-media); border-radius: var(--cep-r-lg);
+}
+.perchero__vacio p { margin: 0; }
+.perchero__vacio-titulo { font-weight: 600; }
+.perchero__vacio-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cep-sp-2); margin-top: var(--cep-sp-2); }
 </style>

@@ -2,6 +2,66 @@
 
 Última actualización: 30-11-2026.
 
+## 01-12 (noche) · Pulido del armario, la portada y la ficha — Martín
+
+- **La bienvenida, solo al registrarse:** notification-service mira cuándo se creó la cuenta en
+  Cognito y no la manda si pasaron más de 15 minutos. Probado: llegó por Gmail una sola vez.
+- **Armario:** la zona sale de la primera prenda que nombra el nombre («Polerón… con Gorro» ya no
+  cae en Cabeza; 47 prendas cambian de zona). Mujer y Hombre muestran solo lo suyo; el «Unisex» que
+  el scraper pone cuando no sabe queda solo en «Todos». La pestaña elegida no desaparece en 0 y el
+  mensaje vacío ofrece «Ver todo» y «Quitar filtros».
+- **Outfits listos:** por género (Mujer/Hombre), con foto y precio por pieza, sin disfraces, gorros
+  de natación ni pantuflas; la oficina sin ropa deportiva. Se quitó la combinación fija (eran
+  cuatro poleras).
+- **Portada:** Recientes → Ofertas del día → Vístete completo → Más vistos.
+- **Ficha:** sin el anuncio de arriba de la descripción; historial con cifras (más bajo, más alto,
+  días), escala legible con el precio plano, relleno suave y veredicto en un sello.
+
+## 01-12 · Repaso antes de la EFT: tres bugs que habrían roto la demo — Martín
+
+Se prendió AWS y se recorrió la demo de punta a punta (página, panel, Grafana, Kinesis, correo).
+
+- **PR #70 (Leandro) y #71:** el 22 en su propia regla (`cidr_ssh`), con `moved` para que el
+  `apply` no choque. `cidr_ssh` **no se fija** mientras el CD entre por SSH (ADR-034): con una IP
+  fija el CD no entra, cree que AWS está apagado y termina en verde sin desplegar.
+- 🐛 **Ningún correo le llegaba a quien entra con Google.** Cognito no copiaba `email_verified` y
+  los 4 usuarios de Google tenían `false`; notification-service se los salta. Arreglado en
+  `identidad.tf` y aplicado. Cada uno tiene que **volver a entrar** para que se copie.
+- 🐛 **El lector de Kinesis quedó trabado al prender.** El respaldo trae el checkpoint del stream
+  anterior (`tf.sh apagar` lo destruye) y AWS respondía `InvalidArgumentException` cada 5 s. Ahora
+  lee desde el inicio del stream nuevo. Visto en los logs: «no es de este stream».
+- 🐛 **El armario mezclaba géneros y zonas.** 170 prendas con el género contradiciendo su nombre
+  (el catálogo agrupa el modelo de hombre y de mujer y guarda el de la primera oferta) y las
+  «Slip-Ins» de Skechers en ropa interior. El front corrige por el nombre (0 contradicciones con el
+  catálogo real) y el scraper revisa el calzado antes que la ropa interior.
+- **Panel:** el flujo 3 en vivo (`GET /api/admin/mensajeria/kinesis`): con el barrido de esta
+  noche, 2.943 precios procesados, cambios entre lecturas y precios fuera de rango. Y el recuadro
+  «¿Dónde está el exchange?» (= el tópico SNS), que se preguntó en el EP3.
+- **Bienvenida** por un tópico nuevo, `cep-cuentas` ([ADR-038](adr/038-bienvenida-por-topico-cuentas.md)),
+  probada de punta a punta con el usuario de prueba.
+- **Correo real:** `smtp.env` con la cuenta `cachaelprecio.avisos` (la clave no pasa por el repo).
+- **Issue #49:** sin URL de la API en producción ya no se muestra el mock como si fuera el catálogo.
+- **Hallazgos de la revisión:** `www` copia de **`development`** (no de `main`, como decía CICD) y su
+  copia «cada 15 min» corre cada ~10 h → después de un merge, lanzar `avisar-frontend.yml` a mano.
+  Los 24 mensajes de `cep-ofertas-crudas-dlq` son rechazos correctos (precio -1 e infantiles): no
+  hacerles redrive en la demo. Todos los servicios tienen `restart: unless-stopped`, así que la EC2
+  vuelve sola si el lab se corta.
+
+## 30-11 · Cierre de la sesión — Martín
+
+- **PR #68 y #69 mergeados** a `development`: 7 tiendas, barrido enfocado y en paralelo, clave más
+  fina y reagrupar (#68); la ficha por oferta con `allOffers`, nombres de tienda legibles y las
+  tallas de Marathon sin las agotadas (#69). CI verde en los dos.
+- **AWS apagado** con `tf.sh apagar martin` (4 recursos: la EC2, la asociación de la IP, el stream y
+  su alarma; la IP se conserva). Respaldo antes, bajado al laptop: `20261130-054756` (6,1 MB, 0
+  problemas). Se hizo a mano y después `SIN_RESPALDO=1`, porque con el respaldo dentro de `tf.sh`
+  el `ssh` se come el `BORRAR` que llega por stdin.
+- **Skechers** quedó en el catálogo (233 prendas) antes de apagar.
+- **Queda para el 1-12:** correo real (`smtp.env`; hoy cada despliegue lo vuelve a `log`),
+  revisar si otros parsers cuentan tallas agotadas, PR `development` → `main` con Panditax, y la
+  entrega (informes, video, ensayo). En `www` lo nuevo se ve cuando el repo de Panditax copie
+  `development`: su copia programada corre con horas de atraso.
+
 ## 30-11 · Que se compare de verdad entre tiendas — Martín
 
 Rama `feature/mas-tiendas`, desplegada en la EC2 y probada ahí

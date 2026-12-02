@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 import { useTiendas } from '@/modules/comparador/composables/useTiendas'
 import { formatearFecha, formatearPrecio } from '@/shared/utils/formato'
@@ -38,10 +38,15 @@ function pasoRedondo(rango, objetivo) {
   return factor * magnitud
 }
 
-// En el eje no cabe "$104.990" cinco veces.
-function etiquetaEje(valor) {
-  return valor >= 1000 ? `$${Math.round(valor / 1000)}k` : `$${valor}`
+// En el eje no cabe "$104.990" cinco veces: con pasos de miles va «$105k».
+// Con pasos chicos se escribe entero, porque «$3k» arriba y «$3k» abajo no
+// decía nada (01-12, una prenda de $2.990 con el precio plano).
+function etiquetaEje(valor, paso) {
+  if (paso >= 1000) return `$${Math.round(valor / 1000)}k`
+  return formatearPrecio(valor)
 }
+
+const idDegradado = `historial-${useId()}`
 
 const grafico = computed(() => {
   const dias = props.historial
@@ -59,10 +64,12 @@ const grafico = computed(() => {
   const max = Math.max(...valores)
   // Si todo vale lo mismo el rango es 0: se abre un margen para no dividir
   // entre cero y para que la línea no quede pegada al borde.
+  const plano = max === min
   const bruto = max - min || Math.max(1, Math.round(max * 0.1))
   const paso = pasoRedondo(bruto, 4)
-  const desde = Math.floor(min / paso) * paso
-  const hasta = Math.ceil((max || paso) / paso) * paso
+  // Precio plano: la línea va al medio, no pegada al techo.
+  const desde = Math.floor((plano ? min - paso : min) / paso) * paso
+  const hasta = Math.ceil(((plano ? max + paso : max) || paso) / paso) * paso
   const rango = hasta - desde || paso
 
   const x = (i) =>
@@ -74,7 +81,7 @@ const grafico = computed(() => {
   const guias = []
 
   for (let v = desde; v <= hasta + 0.5; v += paso) {
-    guias.push({ valor: v, y: y(v), etiqueta: etiquetaEje(v) })
+    guias.push({ valor: v, y: y(v), etiqueta: etiquetaEje(v, paso) })
   }
 
   // Como mucho 6 fechas: con más se pisan entre ellas.
@@ -94,12 +101,18 @@ const grafico = computed(() => {
       .filter((p) => typeof p.precio === 'number')
       .map((p) => ({ ...p, x: x(p.i), y: y(p.precio) }))
 
+    const linea = puntos.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+    const base = (PAD_ARR + AREA_ALTO).toFixed(1)
     return {
       id,
       nombre: nombreTienda(id),
       color: colorTienda(id),
       puntos,
-      linea: puntos.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+      linea,
+      // Relleno suave bajo la línea (solo con una tienda: con varias se taparían).
+      area: puntos.length > 1
+        ? `${puntos[0].x.toFixed(1)},${base} ${linea} ${puntos.at(-1).x.toFixed(1)},${base}`
+        : '',
     }
   })
 
@@ -124,9 +137,17 @@ const grafico = computed(() => {
       }
     : null
 
+  // Los números de arriba: más bajo, más alto y cuántos días hay.
+  let vMax = -Infinity
+  dias.forEach((d) => Object.values(d.precios ?? {}).forEach((precio) => {
+    if (precio > vMax) vMax = precio
+  }))
+
   return {
     dias,
     banda,
+    vMax,
+    unaTienda: series.length === 1,
     series,
     guias,
     fechas,
@@ -208,6 +229,22 @@ defineExpose({ grafico })
 
 <template>
   <div v-if="grafico" class="grafico">
+    <dl class="cifras">
+      <div>
+        <dt>Más bajo</dt>
+        <dd class="mono cifras__baja">{{ formatearPrecio(grafico.vMin) }}</dd>
+        <dd class="mono muted cifras__nota">{{ formatearFecha(grafico.dias[grafico.iMin].fecha) }}</dd>
+      </div>
+      <div>
+        <dt>Más alto</dt>
+        <dd class="mono">{{ formatearPrecio(grafico.vMax) }}</dd>
+      </div>
+      <div>
+        <dt>Días con precio</dt>
+        <dd class="mono">{{ grafico.dias.length }}</dd>
+      </div>
+    </dl>
+
     <svg
       :viewBox="`0 0 ${ANCHO} ${ALTO}`"
       class="grafico__svg"
@@ -221,6 +258,16 @@ defineExpose({ grafico })
       @keydown.home.prevent="activo = 0"
       @keydown.end.prevent="activo = grafico.dias.length - 1"
     >
+      <!-- Un degradado por tienda: en un <stop>, currentColor se toma de donde
+           está definido, no de la línea, y salía gris. -->
+      <defs>
+        <linearGradient v-for="serie in grafico.series" :id="`${idDegradado}-${serie.id}`" :key="serie.id"
+          x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" :stop-color="serie.color" stop-opacity="0.18" />
+          <stop offset="100%" :stop-color="serie.color" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
       <!-- guías y escala de precios -->
       <g class="grafico__guias">
         <template v-for="g in grafico.guias" :key="g.valor">
@@ -241,8 +288,8 @@ defineExpose({ grafico })
           :fill="grafico.banda.color"
           fill-opacity="0.12"
         />
-        <text :x="ANCHO - PAD_DER - 6" :y="grafico.banda.yTecho - 5" text-anchor="end">
-          rango habitual · {{ grafico.banda.nombre }}
+        <text :x="PAD_IZQ + 8" :y="grafico.banda.yTecho + 13">
+          habitual en {{ grafico.banda.nombre }}
         </text>
       </g>
 
@@ -256,6 +303,8 @@ defineExpose({ grafico })
       />
 
       <g v-for="serie in grafico.series" :key="serie.id">
+        <polygon v-if="grafico.unaTienda && serie.area" :points="serie.area"
+          :fill="`url(#${idDegradado}-${serie.id})`" />
         <polyline
           :points="serie.linea"
           fill="none"
@@ -270,10 +319,10 @@ defineExpose({ grafico })
           :key="p.i"
           :cx="p.x"
           :cy="p.y"
-          :r="p.i === indiceLeido ? 5 : 3"
-          :fill="serie.color"
-          stroke="var(--cep-surface)"
-          stroke-width="1.5"
+          :r="p.i === indiceLeido ? 5 : 2.5"
+          :fill="p.i === indiceLeido ? serie.color : 'var(--cep-surface)'"
+          :stroke="serie.color"
+          :stroke-width="p.i === indiceLeido ? 2.5 : 1.5"
         />
       </g>
 
@@ -281,11 +330,19 @@ defineExpose({ grafico })
       <circle
         :cx="grafico.x(grafico.iMin)"
         :cy="grafico.y(grafico.vMin)"
-        r="6.5"
+        r="7"
         fill="none"
         stroke="var(--cep-exito)"
-        stroke-width="2"
+        stroke-width="1.5"
       />
+      <text
+        class="grafico__minimo"
+        :x="grafico.x(grafico.iMin)"
+        :y="grafico.y(grafico.vMin) + 20"
+        :text-anchor="grafico.iMin === 0 ? 'start' : grafico.iMin === grafico.dias.length - 1 ? 'end' : 'middle'"
+      >
+        mín
+      </text>
 
       <!-- fechas -->
       <text
@@ -337,9 +394,8 @@ defineExpose({ grafico })
     </div>
 
     <p class="mono muted grafico__pista">
-      Pasa el cursor —o usa ← → con el teclado— para ver el precio de cada día.
-      El círculo verde marca el más bajo registrado<template v-if="grafico.banda">;
-      la franja es el rango habitual de {{ grafico.banda.nombre }}</template>.
+      Pasa el cursor o usa ← → para ver cada día.<template v-if="grafico.banda">
+        La franja es lo que suele costar en {{ grafico.banda.nombre }}.</template>
     </p>
   </div>
 
@@ -352,6 +408,43 @@ defineExpose({ grafico })
 </template>
 
 <style scoped>
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cep-sp-3);
+  margin: 0 0 var(--cep-sp-4);
+  padding-bottom: var(--cep-sp-4);
+  border-bottom: 1px solid var(--cep-line);
+}
+.cifras div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cifras dt {
+  font-size: var(--cep-fs-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cep-muted);
+}
+.cifras dd {
+  margin: 0;
+  font-size: var(--cep-fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cifras .cifras__baja {
+  color: var(--cep-exito);
+}
+.cifras .cifras__nota {
+  font-size: var(--cep-fs-xs);
+  font-weight: 400;
+}
+.grafico__minimo {
+  font-family: var(--cep-font-mono);
+  font-size: 10px;
+  fill: var(--cep-exito);
+}
 .grafico__svg {
   width: 100%;
   height: auto;
@@ -361,6 +454,7 @@ defineExpose({ grafico })
 .grafico__guias line {
   stroke: var(--cep-line);
   stroke-width: 1;
+  stroke-dasharray: 2 4;
 }
 .grafico__guias text,
 .grafico__fecha {
@@ -385,9 +479,8 @@ defineExpose({ grafico })
   align-items: center;
   gap: var(--cep-sp-15) var(--cep-sp-4);
   margin-top: var(--cep-sp-3);
-  padding: var(--cep-sp-25) var(--cep-sp-3);
-  background: var(--cep-sunken);
-  border-radius: var(--cep-r-sm);
+  padding: var(--cep-sp-2) 0 0;
+  border-top: 1px solid var(--cep-line);
 }
 .lectura__fecha {
   font-size: var(--cep-fs-xs);

@@ -56,8 +56,18 @@ set -a; . "$RAIZ/infra.env"; . "$RAIZ/cognito.env"
 [ -f "$RAIZ/mensajeria.env" ] && . "$RAIZ/mensajeria.env"
 # El stream de Kinesis de la EFT (ADR-035). Vacio = el productor y el lector no arrancan.
 [ -f "$RAIZ/streaming.env" ] && . "$RAIZ/streaming.env"
+# Correo real por Gmail (opcional). Lo escribes tu a mano, fuera de git:
+#   SMTP_USUARIO=cuenta@gmail.com
+#   SMTP_CLAVE=<contrasena de aplicacion de 16 letras>
+# Sin este archivo los correos solo se escriben en el log.
+[ -f "$RAIZ/smtp.env" ] && . "$RAIZ/smtp.env"
 set +a
 verde "  infra.env y cognito.env leidos"
+if [[ -n "${SMTP_USUARIO:-}" && -n "${SMTP_CLAVE:-}" ]]; then
+  verde "  correo real por Gmail ($SMTP_USUARIO)"
+else
+  gris "  sin smtp.env: los correos solo se escriben en el log"
+fi
 # Sin mensajeria.env el sistema arrancaria igual, pero con TODA la mensajeria
 # apagada y sin ningun error visible: el consumidor de ofertas no arranca,
 # product-service no publica en SNS y notification-service no lee su cola.
@@ -152,10 +162,9 @@ COGNITO_DOMINIO=${COGNITO_DOMINIO:-}
 COGNITO_REGION=${COGNITO_REGION:-$INFRA_REGION}
 COGNITO_SCRAPER_CLIENT_ID=${COGNITO_SCRAPER_CLIENT_ID:-}
 COGNITO_SCRAPER_CLIENT_SECRET=${COGNITO_SCRAPER_CLIENT_SECRET:-}
-# Correo: log por defecto. Para Gmail real, al desplegar:
-#   CORREO_MODO=smtp SMTP_USUARIO=... SMTP_CLAVE=... ./tools/desplegar.sh
-# (por variables y no por un archivo, para que la clave no termine en el repo).
-CORREO_MODO=${CORREO_MODO:-log}
+# Correo: si smtp.env (o las variables) traen usuario y clave, sale por Gmail;
+# si no, queda en log. smtp.env esta en .gitignore: la clave no llega al repo.
+CORREO_MODO=${CORREO_MODO:-$([[ -n "${SMTP_USUARIO:-}" && -n "${SMTP_CLAVE:-}" ]] && echo smtp || echo log)}
 SMTP_USUARIO=${SMTP_USUARIO:-}
 SMTP_CLAVE=${SMTP_CLAVE:-}
 ENV

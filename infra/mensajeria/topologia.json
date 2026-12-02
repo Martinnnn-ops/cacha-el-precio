@@ -40,8 +40,8 @@
     },
     {
       "name": "notificaciones",
-      "description": "Flujo 2. Cambios que merecen un correo: bajas de 10% o mas, agotados y reposiciones (pasan el filtro del topico).",
-      "producer": "SNS cep-cambios-oferta",
+      "description": "Flujo 2. Cambios que merecen un correo: bajas de 10% o mas, agotados y reposiciones (pasan el filtro del topico). Tambien recibe la bienvenida (cuenta.creada) del topico cep-cuentas.",
+      "producer": "SNS cep-cambios-oferta y SNS cep-cuentas",
       "consumer": "notification-service",
       "visibilityTimeoutSeconds": 60,
       "messageRetentionSeconds": 345600,
@@ -70,6 +70,11 @@
       "name": "cambios-oferta",
       "description": "Flujo 2. product-service publica aqui los cambios de una oferta que le importan a quien la sigue: precio.bajo, oferta.agotada y oferta.repuesta. El tipo va en el atributo 'type'.",
       "producer": "product-service"
+    },
+    {
+      "name": "cuentas",
+      "description": "Eventos de las cuentas de usuario. El gateway publica aqui cuenta.creada cuando alguien entra con Google; el eventId sale del sub, asi que el correo de bienvenida se manda una sola vez.",
+      "producer": "gateway"
     }
   ],
   "subscriptions": [
@@ -108,6 +113,17 @@
       "description": "Todos los cambios, sin filtro.",
       "rawMessageDelivery": true,
       "filterPolicy": null
+    },
+    {
+      "topic": "cuentas",
+      "queue": "notificaciones",
+      "description": "Solo la bienvenida: un segundo topico que reparte a la misma cola de avisos.",
+      "rawMessageDelivery": true,
+      "filterPolicy": {
+        "type": [
+          "cuenta.creada"
+        ]
+      }
     }
   ]
 }

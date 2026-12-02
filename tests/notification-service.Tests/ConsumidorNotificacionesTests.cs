@@ -189,6 +189,94 @@ public class ConsumidorNotificacionesTests
         Assert.Empty(p.Cola.Borrados);
     }
 
+    // ── Bienvenida (cuenta.creada, tópico cep-cuentas) ──────────────────
+
+    private const string Bienvenida = """
+        {
+          "eventId": "0b8f6a52-2d1e-4c3b-9a7f-5e4d3c2b1a09",
+          "type": "cuenta.creada",
+          "version": 1,
+          "source": "gateway",
+          "occurredAt": "2026-12-01T22:00:00Z",
+          "data": { "sub": "sub-nueva" }
+        }
+        """;
+
+    [Fact]
+    public async Task La_bienvenida_va_solo_a_quien_entro_y_no_pregunta_por_seguidores()
+    {
+        var p = Armar();
+        p.Seguidores.Falla = new InvalidOperationException("no debería preguntar por seguidores");
+
+        await p.Consumidor.ManejarAsync(Mensaje(Bienvenida), CancellationToken.None);
+
+        var correo = Assert.Single(p.Enviador.Enviados);
+        Assert.Contains("bienvenida", correo.Asunto);
+        Assert.Equal(["m-1"], p.Cola.Borrados);
+        Assert.Empty(p.Cola.EnDlq);
+    }
+
+    [Fact]
+    public async Task Entrar_dos_veces_no_manda_dos_bienvenidas()
+    {
+        var p = Armar();
+
+        // El gateway publica en cada inicio de sesión, siempre con el mismo eventId.
+        await p.Consumidor.ManejarAsync(Mensaje(Bienvenida, id: "m-1"), CancellationToken.None);
+        await p.Consumidor.ManejarAsync(Mensaje(Bienvenida, id: "m-2"), CancellationToken.None);
+
+        Assert.Single(p.Enviador.Enviados);
+        Assert.Equal(["m-1", "m-2"], p.Cola.Borrados);
+    }
+
+    [Fact]
+    public async Task Una_cuenta_que_ya_existia_no_recibe_bienvenida()
+    {
+        var p = Armar();
+        // El evento es del 01-12 a las 22:00; la cuenta, de un mes antes.
+        DirectorioFalso.Creada = new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+        try
+        {
+            await p.Consumidor.ManejarAsync(Mensaje(Bienvenida), CancellationToken.None);
+        }
+        finally
+        {
+            DirectorioFalso.Creada = null;
+        }
+
+        Assert.Empty(p.Enviador.Enviados);
+        Assert.Equal(["m-1"], p.Cola.Borrados);
+    }
+
+    [Fact]
+    public async Task Una_cuenta_recien_creada_si_recibe_bienvenida()
+    {
+        var p = Armar();
+        DirectorioFalso.Creada = new DateTimeOffset(2026, 12, 1, 21, 58, 0, TimeSpan.Zero);
+        try
+        {
+            await p.Consumidor.ManejarAsync(Mensaje(Bienvenida), CancellationToken.None);
+        }
+        finally
+        {
+            DirectorioFalso.Creada = null;
+        }
+
+        Assert.Single(p.Enviador.Enviados);
+    }
+
+    [Fact]
+    public async Task Bienvenida_sin_sub_va_a_la_dlq()
+    {
+        var p = Armar();
+
+        await p.Consumidor.ManejarAsync(Mensaje(Bienvenida.Replace("\"sub\": \"sub-nueva\"", "\"otro\": 1")),
+            CancellationToken.None);
+
+        Assert.Empty(p.Enviador.Enviados);
+        Assert.Single(p.Cola.EnDlq);
+    }
+
     // =====================================================================
 
     private static MensajeCola Mensaje(string cuerpo, string id = "m-1", int intento = 1) =>
@@ -258,8 +346,14 @@ public class ConsumidorNotificacionesTests
 
     private sealed class DirectorioFalso : IDirectorioCorreos
     {
+        // Fecha de creación de la cuenta que devuelve; null = no se sabe.
+        public static DateTimeOffset? Creada { get; set; }
+
         public Task<string?> ObtenerCorreoAsync(string sub, CancellationToken ct) =>
             Task.FromResult<string?>("ana@correo.cl");
+
+        public Task<DateTimeOffset?> CreadaEnAsync(string sub, CancellationToken ct) =>
+            Task.FromResult(Creada);
     }
 
     /// <summary>La marca (event_id, owner) en memoria, como el UNIQUE de la base.</summary>

@@ -214,6 +214,34 @@ onMounted(() => store.cargarProductos())
       </p>
     </section>
 
+    <!-- ═══ ofertas del día ═══ -->
+    <!-- Segunda, justo después de lo más reciente (01-12): es lo que más
+         muestra para qué sirve comparar. -->
+    <!-- Se oculta si no hay nada que comparar: una sección "ofertas" vacía
+         no informa, sólo deja un hueco raro en la portada. -->
+    <section v-if="ofertasDelDia.length > 0 || cargando" class="seccion">
+      <header class="seccion__cabecera">
+        <h2 class="seccion-titulo">Ofertas del día</h2>
+        <p class="mono muted seccion__nota">
+          Donde más cambia el precio de una tienda a otra
+        </p>
+      </header>
+
+      <BaseCarousel v-if="ofertasDelDia.length > 0">
+        <ProductoCard
+          v-for="o in ofertasDelDia"
+          :key="o.producto.id"
+          :producto="o.producto"
+          compacta
+          :insignia="`Ahorra ${formatearPrecio(o.ahorro)}`"
+        />
+      </BaseCarousel>
+
+      <div v-else class="carrusel-hueso">
+        <ProductoCardSkeleton v-for="n in 4" :key="n" compacta />
+      </div>
+    </section>
+
     <!-- ═══ outfits listos ═══ -->
     <section class="seccion">
       <header class="seccion__cabecera">
@@ -290,31 +318,6 @@ onMounted(() => store.cargarProductos())
       </p>
     </section>
 
-    <!-- ═══ ofertas del día ═══ -->
-    <!-- Se oculta si no hay nada que comparar: una sección "ofertas" vacía
-         no informa, sólo deja un hueco raro en la portada. -->
-    <section v-if="ofertasDelDia.length > 0 || cargando" class="seccion">
-      <header class="seccion__cabecera">
-        <h2 class="seccion-titulo">Ofertas del día</h2>
-        <p class="mono muted seccion__nota">
-          Donde más cambia el precio de una tienda a otra
-        </p>
-      </header>
-
-      <BaseCarousel v-if="ofertasDelDia.length > 0">
-        <ProductoCard
-          v-for="o in ofertasDelDia"
-          :key="o.producto.id"
-          :producto="o.producto"
-          compacta
-          :insignia="`Ahorra ${formatearPrecio(o.ahorro)}`"
-        />
-      </BaseCarousel>
-
-      <div v-else class="carrusel-hueso">
-        <ProductoCardSkeleton v-for="n in 4" :key="n" compacta />
-      </div>
-    </section>
 
   </div>
 </template>

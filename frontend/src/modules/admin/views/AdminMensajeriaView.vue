@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseButton from '@/shared/components/BaseButton.vue'
 import BandejaCorreos from '@/modules/admin/components/BandejaCorreos.vue'
+import PanelKinesis from '@/modules/admin/components/PanelKinesis.vue'
 import DiagramaFlujos from '@/modules/admin/components/DiagramaFlujos.vue'
 import ReglasTopico from '@/modules/admin/components/ReglasTopico.vue'
 import SeguirBarrido from '@/modules/admin/components/SeguirBarrido.vue'
@@ -208,6 +209,8 @@ async function reprocesar(dlq) {
         </ul>
       </template>
 
+      <PanelKinesis v-if="f.id === 'flujo3'" />
+
       <h3 class="sub">Colas</h3>
       <TablaColas :colas="colasDe(f)" :ocupado="ocupado" :revisando="revisando"
         @ver="verMensajes" @redrive="reprocesar" />
@@ -215,6 +218,14 @@ async function reprocesar(dlq) {
       <template v-if="topicosDe(f).length">
         <h3 class="sub">Reglas de distribución</h3>
         <p class="muted">Quien publica en el tópico no sabe quién escucha: cada regla decide qué copia llega a qué cola.</p>
+        <p class="exchange">
+          <strong>¿Dónde está el «exchange»?</strong> SQS no tiene exchange: es solo una cola. En AWS ese papel lo
+          cumple este <strong>tópico SNS</strong>. Igual que un exchange de RabbitMQ, recibe cada mensaje una sola vez
+          y lo copia a las colas suscritas; la <em>filter policy</em> de cada suscripción hace de <em>binding</em>
+          (decide qué copia llega a qué cola). Es un reparto tipo <em>fanout</em> con filtro, que en RabbitMQ sería un
+          exchange <em>headers</em>: aquí se filtra por los atributos del mensaje (<code>type</code>,
+          <code>discountPct</code>), no por el cuerpo.
+        </p>
         <ReglasTopico v-for="t in topicosDe(f)" :key="t.nombre" :topico="t" />
       </template>
 
@@ -331,6 +342,7 @@ dt { font-family: var(--cep-font-mono); font-size: var(--cep-fs-sm); color: var(
 dd { margin: 0; overflow-wrap: anywhere; }
 .bloque.flujo h2 { display: flex; align-items: center; gap: var(--cep-sp-2); }
 .num { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--cep-ink); color: var(--cep-surface); font-size: var(--cep-fs-md); }
+.exchange { margin: var(--cep-sp-2) 0 var(--cep-sp-3); padding: var(--cep-sp-3); border-left: 3px solid var(--cep-accent); background: var(--cep-sunken); border-radius: var(--cep-r-sm); font-size: var(--cep-fs-md); }
 .por-que {
   display: grid;
   gap: 0.5rem;
