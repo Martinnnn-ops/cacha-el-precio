@@ -2,6 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseButton from '@/shared/components/BaseButton.vue'
 import * as api from '@/modules/admin/services/mensajeria.service'
+import { TIENDAS_CONOCIDAS, nombreLegible } from '@/modules/comparador/data/tiendas'
+
+const tienda = (id) => TIENDAS_CONOCIDAS[id]?.nombre ?? nombreLegible(id)
 
 // El flujo 3 en vivo: el stream cep-precios según AWS, el marcador (checkpoint)
 // del lector y lo que salió de ahí. Responde lo que se pregunta en la demo:
@@ -133,7 +136,7 @@ const estadoStream = computed(() => {
                 <RouterLink v-if="ficha(c.slug)" :to="ficha(c.slug)">{{ c.nombre }}</RouterLink>
                 <code v-else>{{ c.externalId }}</code>
               </td>
-              <td>{{ c.store }}</td>
+              <td>{{ tienda(c.store) }}</td>
               <td class="num">{{ clp(c.anterior) }}</td>
               <td class="num">{{ clp(c.precio) }}</td>
               <td class="num" :class="c.precio < c.anterior ? 'baja' : 'sube'">
@@ -170,7 +173,7 @@ const estadoStream = computed(() => {
                 <RouterLink v-if="ficha(f.slug)" :to="ficha(f.slug)">{{ f.nombre }}</RouterLink>
                 <code v-else>{{ f.externalId }}</code>
               </td>
-              <td>{{ f.store }}</td>
+              <td>{{ tienda(f.store) }}</td>
               <td class="num">{{ clp(f.precio) }}</td>
               <td class="num">{{ clp(f.piso) }} – {{ clp(f.techo) }}</td>
               <td :class="f.ubicacion === 'bajo' ? 'baja' : 'sube'">
@@ -188,7 +191,7 @@ const estadoStream = computed(() => {
         <ul>
           <li v-for="l in datos.ultimasLecturas" :key="l.store + l.externalId + l.capturadoEn">
             <span class="muted">{{ fecha(l.capturadoEn) }}</span>
-            · {{ l.store }} · {{ l.nombre ?? l.externalId }} · <strong>{{ clp(l.precio) }}</strong>
+            · {{ tienda(l.store) }} · {{ l.nombre ?? l.externalId }} · <strong>{{ clp(l.precio) }}</strong>
           </li>
         </ul>
       </details>

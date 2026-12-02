@@ -331,24 +331,24 @@ en [CONTEXTO](CONTEXTO.md#deuda-abierta).
 `MENSAJERIA_MODO=memoria` simula todo sin AWS (por defecto si no se configura); en la EC2 va `aws`.
 
 **Pantalla (T12):** `/admin/mensajeria` en el frontend (`frontend/src/modules/admin/`), enlazada en el menú
-de la cuenta solo para el grupo `admin`. Es **una sola página ordenada por flujo** (rediseñada el 26-10
-y reordenada el 02-12 en el orden de la demo):
+de la cuenta solo para el grupo `admin`. Desde el 02-12 son **tres pestañas, una por flujo**: arriba
+tres tarjetas con el estado de cada uno (Ingesta: en cola y en DLQ; Avisos: tópicos, por enviar y en DLQ;
+Kinesis: lecturas en 24 h y en DLQ) y un punto rojo si su DLQ tiene mensajes. Al elegir una se ve solo
+ese flujo; la pestaña queda en la URL (`#ingesta`, `#avisos`, `#kinesis`).
 
-1. **Qué hay en esta página:** una tarjeta por sección con para qué sirve y qué se puede hacer ahí.
-2. **Flujos 1, 2 y 3:** cada uno con su explicación, un «paso a paso» plegable y una tabla de
-   colas encerrada en su caja. Cada DLQ va justo debajo de su cola (↳) con su rol (principal, DLQ,
-   registro); la DLQ con mensajes se marca en rojo.
-   - El **flujo 2** suma la tabla de reglas de cada tópico, con el filtro dicho en palabras y el JSON a
-     un clic, el recuadro **«¿Dónde está el exchange?»** y, justo debajo, **«Probar el flujo 2»**:
-     tres botones fijos (bajó 30% → llega correo; bajó 5% → la regla lo filtra; se agotó → llega
-     correo) y una barra de cuatro pasos que avanza sola hasta que el correo aparece en la bandeja.
-   - El **flujo 3 (Kinesis)** suma la sección **En vivo** (01-12): stream, checkpoint, procesados,
-     precios que cambiaron y fuera de lo habitual, con enlace a la ficha.
-3. **Seguir un barrido:** el recorrido de un barrido por su `correlationId`.
-4. **Correos enviados:** la bandeja, que abre sola el correo de la última prueba; cada correo dice
-   si salió por Gmail (`smtp`) o solo se registró (`log`).
-5. **El plano completo:** los flujos 1 y 2 dibujados con los contadores en vivo.
-6. **Fuera de los flujos:** las colas que no son de ningún flujo y su revisión de mensajes.
+Cada pestaña lleva su resumen, el «paso a paso» plegable y la tabla de colas (cada DLQ bajo su cola, con
+«Ver mensajes», que agrupa los motivos de falla con su conteo, y el redrive). Además:
+
+1. **Ingesta:** **Seguir un barrido** por su `correlationId`.
+2. **Avisos:** el recuadro **«¿Dónde está el exchange?»**, las reglas de cada tópico (el filtro dicho en
+   palabras y el JSON a un clic), **«Probar el flujo 2»** (bajó 30% → llega correo; bajó 5% → la regla lo
+   filtra; se agotó → llega correo, con una barra de cuatro pasos que avanza sola) y la **bandeja de
+   correos**, que abre sola el de la prueba y dice si salió por Gmail o solo se registró.
+3. **Kinesis:** «¿Por qué Kinesis y no otra cola?» plegable y **En vivo** (01-12): stream, checkpoint,
+   procesados, precios que cambiaron y fuera de lo habitual, con enlace a la ficha.
+
+Lo que no es de ningún flujo solo aparece si existe (hoy nada: todo es de Terraform). El plano dibujado
+(`DiagramaFlujos`) se quitó el 02-12: repetía los flujos 1 y 2.
 
 Hasta el 17-11 había una sección **Administrar** para crear colas, tópicos y reglas y borrarlas
 escribiendo el nombre. Se quitó junto con las rutas de escritura.
