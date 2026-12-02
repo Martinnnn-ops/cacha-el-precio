@@ -143,8 +143,8 @@ Sirve para la defensa de la EFT y para el video. Casi todo en vivo, pocos slides
 | Identidad | login con Google, el token decodificado: claims, scopes y `cognito:groups` |
 | El borde | la misma ruta con token (**200**), sin token (**401**), usuario común en ruta admin (**403**), y la EC2 directa sin pasar por el borde (**403**) |
 | El producto | buscar una prenda, la ficha con las tiendas, el historial y el precio habitual |
-| Mensajería | un cambio de precio que termina en correo; una DLQ con su diagnóstico en el panel |
-| Kinesis y trazabilidad | el stream recibiendo precios; un pedido seguido por su `correlationId`; el tablero de Grafana |
+| Mensajería | el panel, pestaña **Avisos**: el mapa del exchange y «Probar» (pasa la regla → correo real; no pasa → se frena en la regla). La DLQ con su motivo en Ingesta |
+| Kinesis y trazabilidad | pestaña **Kinesis** del panel; en Grafana, «Precios que entran» y «Atraso del lector»; desde Ingesta, «Ver logs ↗» de un barrido: su `correlationId` en Loki, de punta a punta |
 | Infraestructura | `tf.sh subir` en una cuenta vacía: todo desde el código |
 | Cierre | qué se haría después: emparejamiento por modelo, más tiendas, feed personalizado |
 
@@ -154,6 +154,8 @@ Sirve para la defensa de la EFT y para el video. Casi todo en vivo, pocos slides
 - [ ] Usuarios de prueba y admin con Google listos
 - [ ] Las llamadas 200 / 401 / 403 guardadas
 - [ ] El catálogo con datos y el historial con varios días
+- [ ] El lab prendido **30 min antes** y un barrido lanzado **~1 h antes** (`sudo systemctl start cep-barrido` en la EC2), para tener datos frescos en Kinesis y en los logs
+- [ ] El monitoreo prendido, la clave de Grafana a mano y el túnel abierto ([OPERAR-EN-AWS](OPERAR-EN-AWS.md#el-monitoreo))
 - [ ] Ensayo cronometrado; **los tres tienen que poder responder sobre cualquier pieza**
 
 ## Ver también
