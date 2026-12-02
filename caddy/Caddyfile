@@ -1,0 +1,81 @@
+# El portero de la EC2: escucha en 80 y 443, saca y renueva el certificado
+# solo, y reenvia al contenedor que corresponde. Nada mas.
+#
+# ⚠️ Apunta al GATEWAY, no a product-service, y esa flecha es la que importa:
+# el gateway es donde se valida el token (issuer, firma, vigencia, client_id y
+# rol). Si Caddy le hablara directo a product-service —como hacia hasta el
+# 07-09— esa validacion existiria pero no la atravesaria nadie, que es como
+# tener un guardia en una puerta por la que no se entra.
+#
+# El gateway expone las mismas rutas que el frontend ya llamaba (/productos,
+# /catalogos), asi que este cambio no obliga a tocar el frontend.
+
+api.cacha-el-precio.com {
+    # CORS sigue aca, y es transitorio: el frontend todavia llama a este dominio
+    # directo. Cuando pase a llamar al API Gateway, el CORS se maneja alla —con
+    # origenes explicitos, que es un indicador de la rubrica— y este bloque se
+    # borra. Tenerlo en los dos lados a la vez manda dos cabeceras y el
+    # navegador rechaza la respuesta.
+    @cors_preflight {
+        method OPTIONS
+    }
+
+    header {
+        Access-Control-Allow-Origin "https://www.cacha-el-precio.com"
+        Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+        Access-Control-Allow-Headers "Content-Type, Authorization, X-Api-Version, X-Version, Version"
+        Access-Control-Allow-Credentials "true"
+        Access-Control-Max-Age "86400"
+        Vary "Origin"
+    }
+
+    respond @cors_preflight 204
+
+    # El frontend se baja el catalogo ENTERO en cada primera carga: los filtros
+    # se aplican en el navegador, asi que no hay peticion parcial que valga.
+    # Medido sobre la respuesta real son ~389 bytes por producto, o sea ~793 KB
+    # con los 2.088 productos que el scraper ya tiene capturados. Sin esta
+    # linea eso viaja sin comprimir, y buena parte del publico entra por datos
+    # moviles.
+    #
+    # JSON comprime muchisimo porque repite las mismas claves en cada fila.
+    # zstd primero y gzip de respaldo: se elige el primero que el navegador
+    # acepte, y gzip lo acepta cualquiera.
+    #
+    # Va en Caddy y no en el gateway a proposito: comprimir es trabajo del
+    # borde. Hacerlo en ASP.NET obligaria a repetirlo en cada servicio que
+    # algun dia responda por aqui.
+    encode zstd gzip
+
+    reverse_proxy gateway:8080
+}
+
+# Puerto interno, sin dominio ni TLS. Es por donde entra el API Gateway cuando
+# el DNS no apunta a esta maquina, o sea en cualquier cuenta que no sea la duena
+# del dominio. Tambien pasa por el gateway: si dejara una puerta que lo esquiva,
+# la validacion del token seria opcional, y una validacion opcional no es una
+# validacion.
+#
+# ─── EL ENCABEZADO DEL BORDE ────────────────────────────────────────────────
+# Este puerto esta abierto a internet (el security group no puede limitarlo a
+# las direcciones del API Gateway: AWS no publica un rango fijo para eso). Sin
+# nada mas, cualquiera podria llamar a la EC2 directamente y saltarse el borde.
+#
+# Que se gana cerrandolo, y que no. El token se valida igual mas adentro, en el
+# BFF, asi que la puerta abierta NO filtraba datos privados. Lo que arregla esto
+# es que el borde deje de ser opcional: hoy el API Gateway es el unico que
+# conoce el secreto, asi que es el unico camino posible. Sin eso, "todo el
+# trafico pasa por el borde" era una costumbre del frontend, no una garantia.
+#
+# El secreto lo genera tools/tf.sh (borde.env), lo inyecta el propio API
+# Gateway en cada integracion, y llega aqui por el entorno del contenedor.
+#
+# El valor por defecto es a proposito imposible de acertar: si la variable no
+# esta puesta, esto responde 403 a todo en vez de abrirse. Un fallo de
+# configuracion tiene que romper hacia el lado seguro.
+:8080 {
+    @sin_secreto not header X-Borde-Secreto "{$BORDE_SECRETO:sin-configurar}"
+    respond @sin_secreto "no viene del borde" 403
+
+    reverse_proxy gateway:8080
+}
