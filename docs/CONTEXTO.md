@@ -8,7 +8,7 @@
 > 📍 **En 10 segundos:** Cacha el Precio compara precios de ropa y calzado entre 7 tiendas
 > chilenas. Ya pasaron el EP1, el EP2 y el EP3; **lo que sigue es la EFT, el miércoles 2-dic a las
 > 17:00**. La infraestructura de AWS está entera en **Terraform** (`tools/tf.sh`).
-> Desde el 19-11 hay **CI/CD**: solo `main` despliega.
+> Desde el 19-11 hay **CI/CD**: solo `main` despliega (primer despliegue real el 02-12, `c8c5e87`).
 > La EC2 **no está prendida 24/7**: que la API no responda es lo normal fuera de
 > las sesiones de trabajo.
 
@@ -57,7 +57,7 @@
 |---|---|---|
 | **Kafka descartado**: la EFT va solo con **Kinesis** | 17-11 | [PLAN-EFT](PLAN-EFT.md) |
 | La EC2 de producción pasa a **`t3.medium`** (las de prueba siguen en `t3.small`) | 28-11 | [ADR-036](adr/036-monitoreo-prometheus-grafana-loki.md) |
-| Front y backend salen **solo desde `main`**: decidido, pero **el front todavía sale de `development`** (revisado el 01-12: el repo de Panditax tiene `MONO_BRANCH: development`). El orden acordado es: primero el PR `development → main`, después Panditax cambia a `main` (rama `chore/front-desde-main`) | 27-11 | [ADR-034](adr/034-cicd-con-github-actions.md#actualización-del-27-11-2026-el-front-vuelve-a-salir-desde-main) · [CICD](CICD.md) |
+| Front y backend salen **solo desde `main`**: decidido, pero **el front todavía sale de `development`** (revisado el 01-12: el repo de Panditax tiene `MONO_BRANCH: development`). El PR `development → main` ya entró (#82, 02-12) y el CD desplegó el backend; **falta** que Panditax cambie a `main` (rama `chore/front-desde-main`) | 27-11 | [ADR-034](adr/034-cicd-con-github-actions.md#actualización-del-27-11-2026-el-front-vuelve-a-salir-desde-main) · [CICD](CICD.md) |
 | Colas, tópicos y reglas: **solo Terraform**; el panel solo mira | 17-11 | [ADR-032](adr/032-administracion-de-mensajeria.md) |
 | 🅐 o 🅑 lo decide **`tiene_dominio`** en el `.tfvars`, no el DNS | 17-11 | [OPERAR-EN-AWS §0](OPERAR-EN-AWS.md#0--lo-primero-el-dominio) |
 | Los admins se dan con **`tools/hacer-admin.sh`**; `ADMINS=` ya no hace nada | 17-11 | [OPERAR-EN-AWS §4](OPERAR-EN-AWS.md#el-panel-de-mensajería) |
