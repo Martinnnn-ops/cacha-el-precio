@@ -20,6 +20,7 @@ FALLBACK = "Vestimenta"
 ZONA_FALLBACK = "Cuerpo"
 GENERO_FALLBACK = "Unisex"
 CAPA_FALLBACK = "General"
+ESTILO_FALLBACK = "Neutro"
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,11 @@ class Clasificacion:
     zona_corporal: str
     genero: str
     capa: str
+    # Formalidad de la prenda: "Formal", "Casual", "Deportivo" o "Neutro". Es la
+    # cuarta dimensión de la taxonomía y la que usa el armador para no mezclar
+    # ocasiones (oficina = formal, fin de semana = casual). "Neutro" sirve para
+    # cualquier ocasión.
+    estilo: str
 
 
 # Las reglas específicas van primero. Los términos se comparan como palabras
@@ -138,6 +144,47 @@ _NINOS = {"nino", "ninos"}
 _BEBES = {"bebe", "bebes"}
 _UNISEX = {"unisex"}
 
+# Estilo/formalidad. Primero mandan las palabras del texto; si no hay señal, el
+# estilo por defecto de la categoría; y si la categoría no inclina a nada,
+# "Neutro". Las listas son conservadoras a propósito: ante la duda, Neutro, que
+# el armador acepta para cualquier ocasión.
+_ESTILO_DEPORTIVO = (
+    "deportiv", "running", "trail", "trekking", "futbol", "basquet", "tenis",
+    "gym", "gimnasio", "jogger", "buzo", "calza", "legging", "camara de aire",
+    "dry fit", "dryfit",
+)
+_ESTILO_FORMAL = (
+    "de vestir", "formal", "oxford", "blazer", "americana", "sastre", "traje",
+    "pano", "mocasin", "elegante", "camisa", "blusa", "plisad",
+)
+_ESTILO_CASUAL = (
+    "casual", "jean", "denim", "polera", "poleron", "hoodie", "sudadera",
+    "jockey", "gorro", "cargo", "acolchad", "lona", "short", "urban", "basic",
+)
+# Estilo por defecto de cada categoría cuando el texto no da señal clara.
+_ESTILO_POR_CATEGORIA = {
+    "Camisas": "Formal", "Blusas": "Formal", "Zapatos": "Formal",
+    "Vestidos": "Formal", "Faldas": "Formal",
+    "Poleras": "Casual", "Polerones": "Casual", "Jeans": "Casual",
+    "Shorts": "Casual", "Zapatillas": "Casual", "Jockeys": "Casual",
+    "Gorros": "Casual",
+    "Calzas": "Deportivo",
+}
+
+
+def _estilo(texto: str, categoria: str) -> str:
+    if any(t in texto for t in _ESTILO_DEPORTIVO):
+        return "Deportivo"
+    # Lo formal cede si el texto también grita casual ("camisa de jeans"): ahí no
+    # se afirma formal, se cae al estilo por defecto de la categoría.
+    formal = any(t in texto for t in _ESTILO_FORMAL)
+    casual = any(t in texto for t in _ESTILO_CASUAL)
+    if formal and not casual:
+        return "Formal"
+    if casual and not formal:
+        return "Casual"
+    return _ESTILO_POR_CATEGORIA.get(categoria, ESTILO_FALLBACK)
+
 
 def _normalizar(texto: str) -> str:
     texto = unicodedata.normalize("NFKD", texto.lower())
@@ -178,6 +225,9 @@ def genero_de(producto: Product) -> str:
 
 
 def clasificacion_de(producto: Product) -> Clasificacion:
+    texto = _texto_producto(producto)
+    genero = genero_de(producto)
+
     fuentes = (
         _normalizar(producto.name),
         _normalizar(f"{producto.taxonomy_context or ''} {producto.product_url}"),
@@ -188,21 +238,18 @@ def clasificacion_de(producto: Product) -> Clasificacion:
         palabras = set(texto_fuente.split())
         for categoria, zona, capa, terminos in _CATEGORIAS:
             if palabras & set(terminos):
-                return Clasificacion(categoria, zona, genero_de(producto), capa)
-
-    texto = _texto_producto(producto)
+                return Clasificacion(categoria, zona, genero, capa, _estilo(texto, categoria))
 
     if any(frase in texto for frase in _FRASES_INTERIOR):
-        genero = genero_de(producto)
         if genero in {"Mujer", "Niña"}:
             categoria = "Ropa interior femenina"
         elif genero in {"Hombre", "Niño"}:
             categoria = "Ropa interior masculina"
         else:
             categoria = "Ropa interior unisex"
-        return Clasificacion(categoria, "Cuerpo", genero, "Ropa interior")
+        return Clasificacion(categoria, "Cuerpo", genero, "Ropa interior", _estilo(texto, categoria))
 
-    return Clasificacion(FALLBACK, ZONA_FALLBACK, genero_de(producto), CAPA_FALLBACK)
+    return Clasificacion(FALLBACK, ZONA_FALLBACK, genero, CAPA_FALLBACK, _estilo(texto, FALLBACK))
 
 
 def categoria_de(producto: Product) -> str:
@@ -215,3 +262,7 @@ def zona_corporal_de(producto: Product) -> str:
 
 def capa_de(producto: Product) -> str:
     return clasificacion_de(producto).capa
+
+
+def estilo_de(producto: Product) -> str:
+    return clasificacion_de(producto).estilo

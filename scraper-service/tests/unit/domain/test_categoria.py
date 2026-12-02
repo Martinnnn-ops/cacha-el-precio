@@ -1,6 +1,11 @@
 """La categoria sale del nombre del producto, no del maquetado."""
 
-from scraper.domain.categoria import FALLBACK, categoria_de, clasificacion_de
+from scraper.domain.categoria import (
+    FALLBACK,
+    categoria_de,
+    clasificacion_de,
+    estilo_de,
+)
 from scraper.domain.product import Product
 
 
@@ -13,6 +18,33 @@ def prod(nombre):
         price=100,
         product_url="https://paris.cl/x",
     )
+
+
+def test_estilo_por_palabras():
+    # Cuando el texto da señal, esa manda por sobre el defecto de la categoria.
+    casos = {
+        "Camisa oxford manga larga": "Formal",
+        "Blazer entallado de lino": "Formal",
+        "Pantalon de vestir recto": "Formal",
+        "Jeans slim tiro medio": "Casual",
+        "Chaleco acolchado sin mangas": "Casual",
+        "Zapatillas deportivas con camara de aire": "Deportivo",
+        "Calza running Mujer": "Deportivo",
+    }
+    for nombre, esperado in casos.items():
+        assert estilo_de(prod(nombre)) == esperado, nombre
+
+
+def test_estilo_por_defecto_de_la_categoria():
+    # Sin palabra de estilo en el texto, cae al estilo tipico de la categoria.
+    casos = {
+        "Zapato Chelsea": "Formal",
+        "Vestido midi": "Formal",
+        "Polera lisa": "Casual",
+        "Gorro de lana": "Casual",
+    }
+    for nombre, esperado in casos.items():
+        assert estilo_de(prod(nombre)) == esperado, nombre
 
 
 def test_clasifica_desde_el_nombre():
