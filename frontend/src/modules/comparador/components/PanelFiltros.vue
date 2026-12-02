@@ -264,32 +264,40 @@ const paso = computed(() => {
       </p>
     </SeccionFiltro>
 
-    <!-- ——— atributos ———
+    <!-- ——— características (atributos) ———
          Cuáles salen depende de lo que se esté mirando: al filtrar zapatillas
          aparecen Suela y Terreno; con ropa, Corte y Cuello. Se derivan del
-         catálogo, no de una lista escrita a mano por tipo de prenda. -->
+         catálogo, no de una lista escrita a mano. Van agrupadas bajo "Más
+         filtros" para no llenar la barra de una tira de secciones. -->
     <SeccionFiltro
-      v-for="atributo in atributosDisponibles"
-      :key="atributo.clave"
-      :abierta="abiertos[atributo.clave] ?? atributos[atributo.clave] !== undefined"
-      @update:abierta="abiertos[atributo.clave] = $event"
-      :titulo="atributo.clave"
-      :elegido="atributos[atributo.clave] ?? ''"
+      v-if="atributosDisponibles.length"
+      :abierta="abiertos.masFiltros ?? Object.keys(atributos).length > 0"
+      @update:abierta="abiertos.masFiltros = $event"
+      titulo="Más filtros"
+      :elegido="Object.keys(atributos).length ? `${Object.keys(atributos).length} ${Object.keys(atributos).length === 1 ? 'activo' : 'activos'}` : ''"
     >
-
-      <div class="grupo__opciones">
-        <button
-          v-for="v in atributo.valores"
-          :key="v.valor"
-          type="button"
-          class="pildora"
-          :class="{ 'pildora--activa': atributos[atributo.clave] === v.valor }"
-          :aria-pressed="atributos[atributo.clave] === v.valor"
-          @click="store.ponerAtributo(atributo.clave, v.valor)"
+      <div class="subfiltros">
+        <div
+          v-for="atributo in atributosDisponibles"
+          :key="atributo.clave"
+          class="subgrupo"
         >
-          <span class="truncar">{{ v.valor }}</span>
-          <span class="pildora__cuenta">{{ v.total }}</span>
-        </button>
+          <p class="subgrupo__titulo">{{ atributo.clave }}</p>
+          <div class="grupo__opciones">
+            <button
+              v-for="v in atributo.valores"
+              :key="v.valor"
+              type="button"
+              class="pildora"
+              :class="{ 'pildora--activa': atributos[atributo.clave] === v.valor }"
+              :aria-pressed="atributos[atributo.clave] === v.valor"
+              @click="store.ponerAtributo(atributo.clave, v.valor)"
+            >
+              <span class="truncar">{{ v.valor }}</span>
+              <span class="pildora__cuenta">{{ v.total }}</span>
+            </button>
+          </div>
+        </div>
       </div>
     </SeccionFiltro>
 
