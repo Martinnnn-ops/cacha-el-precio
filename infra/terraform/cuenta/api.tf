@@ -36,6 +36,7 @@ locals {
     seguimiento      = "/seguimiento"
     seguir           = "/seguimiento/{id}"
     yo               = "/api/yo"
+    bienvenida       = "/cuenta/bienvenida"
     cuenta           = "/mi-cuenta"
     deseado          = "/mi-cuenta/deseados/{id}"
     outfit           = "/mi-cuenta/outfits/{id}"
@@ -61,6 +62,7 @@ locals {
       "POST /seguimiento/{id}"          = { destino = "seguir", acceso = "jwt" }
       "DELETE /seguimiento/{id}"        = { destino = "seguir", acceso = "jwt" }
       "GET /api/yo"                     = { destino = "yo", acceso = "jwt" }
+      "POST /cuenta/bienvenida"         = { destino = "bienvenida", acceso = "jwt" }
       "GET /mi-cuenta"                  = { destino = "cuenta", acceso = "jwt" }
       "PUT /mi-cuenta/deseados/{id}"    = { destino = "deseado", acceso = "jwt" }
       "DELETE /mi-cuenta/deseados/{id}" = { destino = "deseado", acceso = "jwt" }

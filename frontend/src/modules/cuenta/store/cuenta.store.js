@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
+import http, { USAR_MOCK } from '@/core/api/http'
 
 import {
   GOOGLE_CONFIGURADO,
@@ -130,6 +131,12 @@ export const useCuentaStore = defineStore('cuenta', () => {
       escribir(CLAVE_TOKEN, token)
       usuario.value = perfil
       escribir(CLAVE_USUARIO, perfil)
+
+      // Correo de bienvenida: el gateway publica cuenta.creada en el tópico
+      // cep-cuentas y notification-service lo manda UNA vez por persona (el
+      // eventId sale de su cuenta), así que llamarlo en cada entrada no repite
+      // nada. No se espera: si falla, la sesión sigue igual.
+      if (!USAR_MOCK) http.post('/cuenta/bienvenida').catch(() => {})
 
       return destinoGuardado()
     } catch (e) {
