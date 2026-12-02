@@ -74,16 +74,10 @@ const fecha = (iso) =>
 
 <template>
   <section class="bandeja">
-    <h2>Correos</h2>
-    <p class="muted">
-      Cuando una prenda que alguien sigue cambia, o cuando alguien crea su cuenta, <code>notification-service</code>
-      le arma un correo y lo manda por Gmail. Cada correo queda guardado acá tal como le llegó a la persona; la
-      etiqueta dice si salió por Gmail o si solo se registró.
-    </p>
+    <h3 class="titulo">Correos enviados</h3>
 
     <div class="cuerpo" :class="{ conVista: abierto }">
       <div>
-        <h3>Correos que salieron</h3>
         <p v-if="error" role="alert" class="error">{{ error }}</p>
         <p v-else-if="!correos.length" class="vacio muted">
           Todavía no hay correos. Pruébalo con «Probar el flujo 2», en la sección del flujo 2.
@@ -131,7 +125,7 @@ const fecha = (iso) =>
 </template>
 
 <style scoped>
-.bandeja h2 { margin-top: 0; }
+.bandeja .titulo { margin: 0; font-size: var(--cep-fs-lg); }
 h3 { margin: 0 0 var(--cep-sp-3); font-size: var(--cep-fs-md); }
 h3 .muted { font-weight: normal; }
 .cuerpo { display: grid; margin-top: var(--cep-sp-4); gap: var(--cep-sp-5); }

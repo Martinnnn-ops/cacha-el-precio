@@ -52,39 +52,39 @@ async function probar(caso) {
 
 <template>
   <div class="probar">
-    <div class="encabezado">
-      <p v-if="producto" class="muted">
-        Con <strong>{{ producto.name }}</strong> <span class="nowrap">({{ precio() }})</span>.
-        Se publica un cambio inventado en el tópico; el precio real no se toca.
-      </p>
-    </div>
     <div class="casos">
       <button v-for="c in CASOS" :key="c.id" type="button" class="caso" :class="c.llega ? 'llega' : 'filtra'"
-        :disabled="!!enviando || !producto" @click="probar(c)">
+        :disabled="!!enviando || !producto" :title="c.espera" @click="probar(c)">
+        <span class="marca" aria-hidden="true">{{ c.llega ? '→' : '⊘' }}</span>
         <strong>{{ enviando === c.id ? 'Publicando…' : c.titulo }}</strong>
-        <span>{{ c.espera }}</span>
+        <small>{{ c.llega ? 'pasa la regla' : 'la regla lo frena' }}</small>
       </button>
     </div>
+    <p v-if="producto" class="muted producto">
+      Con {{ producto.name }} <span class="nowrap">({{ precio() }})</span>. El precio real no se toca.
+    </p>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
   </div>
 </template>
 
 <style scoped>
-.probar { display: grid; gap: var(--cep-sp-3); padding: var(--cep-sp-4); border: 1px solid var(--cep-line); border-radius: var(--cep-r-lg); background: var(--cep-surface); }
-.encabezado p { margin: 0; font-size: var(--cep-fs-sm); }
-.nowrap { white-space: nowrap; }
-.casos { display: grid; gap: var(--cep-sp-2); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 720px) { .casos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.probar { display: grid; gap: var(--cep-sp-2); }
+.casos { display: flex; flex-wrap: wrap; gap: var(--cep-sp-2); }
 .caso {
-  display: grid; gap: 2px; text-align: left; cursor: pointer; font: inherit; color: var(--cep-ink);
-  padding: var(--cep-sp-3); border-radius: var(--cep-r-md); border: 1.5px solid; background: transparent;
+  display: inline-flex; align-items: baseline; gap: var(--cep-sp-2); cursor: pointer; font: inherit; color: var(--cep-ink);
+  padding: var(--cep-sp-2) var(--cep-sp-4); border-radius: var(--cep-r-pill); border: 1.5px solid; background: var(--cep-surface);
+  transition: background 0.15s;
 }
-.caso strong { font-size: var(--cep-fs-md); }
-.caso span { font-size: var(--cep-fs-sm); color: var(--cep-muted); }
+.caso small { font-size: var(--cep-fs-xs); color: var(--cep-muted); }
+.caso .marca { font-weight: 700; }
 .caso.llega { border-color: var(--cep-exito); }
-.caso.filtra { border-color: var(--cep-line-fuerte); border-style: dashed; }
+.caso.llega .marca { color: var(--cep-exito); }
+.caso.filtra { border-color: var(--cep-alerta); border-style: dashed; }
+.caso.filtra .marca { color: var(--cep-alerta); }
 .caso:hover:not(:disabled) { background: var(--cep-sunken); }
 .caso:disabled { opacity: 0.55; cursor: default; }
 .caso:focus-visible { outline: 2px solid var(--cep-accent); outline-offset: 2px; }
+.producto { margin: 0; font-size: var(--cep-fs-xs); }
+.nowrap { white-space: nowrap; }
 .error { color: var(--cep-alerta); font-size: var(--cep-fs-sm); margin: 0; }
 </style>

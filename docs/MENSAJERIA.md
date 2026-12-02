@@ -331,24 +331,34 @@ en [CONTEXTO](CONTEXTO.md#deuda-abierta).
 `MENSAJERIA_MODO=memoria` simula todo sin AWS (por defecto si no se configura); en la EC2 va `aws`.
 
 **Pantalla (T12):** `/admin/mensajeria` en el frontend (`frontend/src/modules/admin/`), enlazada en el menú
-de la cuenta solo para el grupo `admin`. Es **una sola página ordenada por flujo** (rediseñada el 26-10
-y reordenada el 02-12 en el orden de la demo):
+de la cuenta solo para el grupo `admin`. Desde el 02-12 son **tres pestañas, una por flujo**: arriba
+tres tarjetas con el estado de cada uno (Ingesta: en cola y en DLQ; Avisos: tópicos, por enviar y en DLQ;
+Kinesis: lecturas en 24 h y en DLQ) y un punto rojo si su DLQ tiene mensajes. La pestaña queda en la URL
+(`#ingesta`, `#avisos`, `#kinesis`).
 
-1. **Qué hay en esta página:** una tarjeta por sección con para qué sirve y qué se puede hacer ahí.
-2. **Flujos 1, 2 y 3:** cada uno con su explicación, un «paso a paso» plegable y una tabla de
-   colas encerrada en su caja. Cada DLQ va justo debajo de su cola (↳) con su rol (principal, DLQ,
-   registro); la DLQ con mensajes se marca en rojo.
-   - El **flujo 2** suma la tabla de reglas de cada tópico, con el filtro dicho en palabras y el JSON a
-     un clic, el recuadro **«¿Dónde está el exchange?»** y, justo debajo, **«Probar el flujo 2»**:
-     tres botones fijos (bajó 30% → llega correo; bajó 5% → la regla lo filtra; se agotó → llega
-     correo) y una barra de cuatro pasos que avanza sola hasta que el correo aparece en la bandeja.
-   - El **flujo 3 (Kinesis)** suma la sección **En vivo** (01-12): stream, checkpoint, procesados,
-     precios que cambiaron y fuera de lo habitual, con enlace a la ficha.
-3. **Seguir un barrido:** el recorrido de un barrido por su `correlationId`.
-4. **Correos enviados:** la bandeja, que abre sola el correo de la última prueba; cada correo dice
-   si salió por Gmail (`smtp`) o solo se registró (`log`).
-5. **El plano completo:** los flujos 1 y 2 dibujados con los contadores en vivo.
-6. **Fuera de los flujos:** las colas que no son de ningún flujo y su revisión de mensajes.
+Cada pestaña abre con el **mapa del flujo** (`MapaFlujo.vue`): cajas para servicios, colas, tópicos y el
+stream, con su número en vivo y la DLQ como insignia, y flechas con la regla escrita encima. Debajo va
+solo lo que sirve para operarlo:
+
+1. **Ingesta:** el **último barrido de cada tienda** (ofertas guardadas, precios a Kinesis, cambios
+   publicados, cuánto duró) y **«Ver logs ↗»**, que abre Grafana con ese `correlationId` ya buscado en
+   Loki y el rango de tiempo del barrido: los logs de todos los servicios, en orden.
+2. **Avisos:** el mapa es el **exchange**: los dos tópicos SNS reparten a sus colas y cada flecha lleva
+   la *filter policy* de su suscripción, leída de AWS. **«Probar el exchange»** (bajó 30%, bajó 5%, se
+   agotó) ilumina el recorrido en el mapa: verde por donde pasó, ✗ roja en la regla que lo frenó y, cuando
+   aparece el correo, hasta Gmail. Debajo, los **correos enviados** con su vista previa.
+3. **Kinesis:** el mapa con el stream, el lector (y su marcador), el historial y el precio habitual;
+   enlaces a Grafana para el **atraso del lector** (`GetRecords.IteratorAgeMilliseconds`) y los precios
+   que entran; debajo, los **precios que cambiaron** (un salto de 100% o más se marca «revisar»: suele ser
+   un error de lectura del scraper) y los que están **fuera de lo habitual**, con enlace a la ficha.
+
+Una DLQ con mensajes aparece bajo el mapa con los motivos agrupados y su conteo; el redrive solo se ofrece
+si alguno es pasajero, y un enlace a la DLQ en Grafana. Cada pestaña abre con una línea de cómo usarla; la
+explicación de los flujos va en la presentación y en este documento, no en el panel.
+
+Los enlaces a Grafana (`frontend/src/modules/admin/data/grafana.js`) apuntan a `http://localhost:3000`:
+Grafana solo escucha en la EC2 y se entra por túnel SSH (ver `docs/OPERAR-EN-AWS.md`). `VITE_GRAFANA_URL`
+cambia esa dirección si el túnel usa otro puerto.
 
 Hasta el 17-11 había una sección **Administrar** para crear colas, tópicos y reglas y borrarlas
 escribiendo el nombre. Se quitó junto con las rutas de escritura.
