@@ -53,7 +53,6 @@ async function probar(caso) {
 <template>
   <div class="probar">
     <div class="encabezado">
-      <h3>Probar el flujo 2</h3>
       <p v-if="producto" class="muted">
         Con <strong>{{ producto.name }}</strong> <span class="nowrap">({{ precio() }})</span>.
         Se publica un cambio inventado en el tópico; el precio real no se toca.
@@ -72,8 +71,7 @@ async function probar(caso) {
 
 <style scoped>
 .probar { display: grid; gap: var(--cep-sp-3); padding: var(--cep-sp-4); border: 1px solid var(--cep-line); border-radius: var(--cep-r-lg); background: var(--cep-surface); }
-h3 { margin: 0; font-size: var(--cep-fs-md); }
-.encabezado p { margin: var(--cep-sp-1) 0 0; font-size: var(--cep-fs-sm); }
+.encabezado p { margin: 0; font-size: var(--cep-fs-sm); }
 .nowrap { white-space: nowrap; }
 .casos { display: grid; gap: var(--cep-sp-2); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 720px) { .casos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

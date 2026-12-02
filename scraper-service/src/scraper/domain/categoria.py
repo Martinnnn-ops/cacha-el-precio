@@ -151,24 +151,68 @@ _UNISEX = {"unisex"}
 # "Neutro". Las listas son conservadoras a propósito: ante la duda, Neutro, que
 # el armador acepta para cualquier ocasión.
 _ESTILO_DEPORTIVO = (
-    "deportiv", "running", "trail", "trekking", "futbol", "basquet", "tenis",
-    "gym", "gimnasio", "jogger", "buzo", "calza", "legging", "camara de aire",
-    "dry fit", "dryfit",
+    "deportiv",
+    "running",
+    "trail",
+    "trekking",
+    "futbol",
+    "basquet",
+    "tenis",
+    "gym",
+    "gimnasio",
+    "jogger",
+    "buzo",
+    "calza",
+    "legging",
+    "camara de aire",
+    "dry fit",
+    "dryfit",
 )
 _ESTILO_FORMAL = (
-    "de vestir", "formal", "oxford", "blazer", "americana", "sastre", "traje",
-    "pano", "mocasin", "elegante", "camisa", "blusa", "plisad",
+    "de vestir",
+    "formal",
+    "oxford",
+    "blazer",
+    "americana",
+    "sastre",
+    "traje",
+    "pano",
+    "mocasin",
+    "elegante",
+    "camisa",
+    "blusa",
+    "plisad",
 )
 _ESTILO_CASUAL = (
-    "casual", "jean", "denim", "polera", "poleron", "hoodie", "sudadera",
-    "jockey", "gorro", "cargo", "acolchad", "lona", "short", "urban", "basic",
+    "casual",
+    "jean",
+    "denim",
+    "polera",
+    "poleron",
+    "hoodie",
+    "sudadera",
+    "jockey",
+    "gorro",
+    "cargo",
+    "acolchad",
+    "lona",
+    "short",
+    "urban",
+    "basic",
 )
 # Estilo por defecto de cada categoría cuando el texto no da señal clara.
 _ESTILO_POR_CATEGORIA = {
-    "Camisas": "Formal", "Blusas": "Formal", "Zapatos": "Formal",
-    "Vestidos": "Formal", "Faldas": "Formal",
-    "Poleras": "Casual", "Polerones": "Casual", "Jeans": "Casual",
-    "Shorts": "Casual", "Zapatillas": "Casual", "Jockeys": "Casual",
+    "Camisas": "Formal",
+    "Blusas": "Formal",
+    "Zapatos": "Formal",
+    "Vestidos": "Formal",
+    "Faldas": "Formal",
+    "Poleras": "Casual",
+    "Polerones": "Casual",
+    "Jeans": "Casual",
+    "Shorts": "Casual",
+    "Zapatillas": "Casual",
+    "Jockeys": "Casual",
     "Gorros": "Casual",
     "Calzas": "Deportivo",
 }
@@ -249,7 +293,9 @@ def clasificacion_de(producto: Product) -> Clasificacion:
             categoria = "Ropa interior masculina"
         else:
             categoria = "Ropa interior unisex"
-        return Clasificacion(categoria, "Cuerpo", genero, "Ropa interior", _estilo(texto, categoria))
+        return Clasificacion(
+            categoria, "Cuerpo", genero, "Ropa interior", _estilo(texto, categoria)
+        )
 
     return Clasificacion(FALLBACK, ZONA_FALLBACK, genero, CAPA_FALLBACK, _estilo(texto, FALLBACK))
 

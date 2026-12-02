@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseButton from '@/shared/components/BaseButton.vue'
 import BandejaCorreos from '@/modules/admin/components/BandejaCorreos.vue'
+import ProbarFlujo2 from '@/modules/admin/components/ProbarFlujo2.vue'
 import PanelKinesis from '@/modules/admin/components/PanelKinesis.vue'
 import DiagramaFlujos from '@/modules/admin/components/DiagramaFlujos.vue'
 import ReglasTopico from '@/modules/admin/components/ReglasTopico.vue'
@@ -15,10 +16,10 @@ import * as api from '@/modules/admin/services/mensajeria.service'
 // validacion viven en el gateway (T11); aca se muestra lo que responde,
 // incluidos sus errores por campo.
 //
-// Una sola pagina que se lee de arriba abajo, ordenada por flujo y no por tipo
-// de recurso, porque asi se explica: primero que hay en la pagina, despues cada
-// flujo con sus reglas, colas y fallas, luego los correos que genera el flujo 2
-// y al final lo que exista fuera de los flujos.
+// Una sola pagina que se lee de arriba abajo, en el orden de la demo: que hay en
+// la pagina, cada flujo con sus reglas, colas y fallas (el flujo 2 con su prueba
+// en vivo), seguir un barrido, los correos que salieron, el plano completo y al
+// final lo que exista fuera de los flujos.
 //
 // Desde el 17-11 el panel solo mira: no crea, cambia ni borra colas, topicos ni
 // reglas. Eso es de Terraform (infra/terraform/cuenta/mensajeria.tf, que lee
@@ -29,12 +30,6 @@ import * as api from '@/modules/admin/services/mensajeria.service'
 // Las secciones del indice de arriba, con lo que le sirven al admin.
 const SECCIONES = [
   ...FLUJOS.map((f) => ({ id: f.id, titulo: f.titulo, para: f.paraQue, acciones: f.acciones })),
-  {
-    id: 'plano',
-    titulo: 'El plano completo',
-    para: 'Los flujos de mensajería dibujados de punta a punta, con los contadores en vivo.',
-    acciones: ['Explicar el recorrido de un mensaje.', 'Ver de un vistazo si alguna DLQ tiene fallas.'],
-  },
   {
     id: 'barridos',
     titulo: 'Seguir un barrido',
@@ -47,13 +42,19 @@ const SECCIONES = [
   },
   {
     id: 'correos',
-    titulo: 'Simular y ver correos',
-    para: 'Lo que recibe por correo quien sigue una prenda cuando cambia.',
+    titulo: 'Correos enviados',
+    para: 'Lo que recibe por correo quien sigue una prenda cuando cambia, y la bienvenida de una cuenta nueva.',
     acciones: [
-      'Simular un cambio y verlo recorrer el flujo 2.',
-      'Ver los avisos que salieron, tal como llegan.',
-      'Ver el diseño de cada tipo de aviso.',
+      'Ver los correos que salieron, tal como llegan.',
+      'Saber si salió por Gmail o solo se registró.',
+      'Ver la versión HTML y la de texto.',
     ],
+  },
+  {
+    id: 'plano',
+    titulo: 'El plano completo',
+    para: 'Los flujos de mensajería dibujados de punta a punta, con los contadores en vivo.',
+    acciones: ['Explicar el recorrido de un mensaje.', 'Ver de un vistazo si alguna DLQ tiene fallas.'],
   },
   {
     id: 'otros',
@@ -112,6 +113,9 @@ const totalApartados = computed(() =>
 const hora = computed(() => actualizado.value?.toLocaleTimeString('es-CL') ?? '')
 
 // ── Mensajes apartados (DLQ) y auditoria ──────────────────────────────────
+// El correo que acaba de generar «Probar el flujo 2»: la bandeja lo abre.
+const correoDePrueba = ref(null)
+
 const revisando = ref(null)
 const mensajes = ref([])
 const errorMensajes = ref('')
@@ -152,9 +156,9 @@ async function reprocesar(dlq) {
     <p class="eyebrow">Administración</p>
     <h1 class="display">Mensajería</h1>
     <p class="muted">
-      Cómo se comunican los servicios de Cacha el Precio sin llamarse directo: colas SQS, un tópico SNS y reglas
-      que reparten cada mensaje a quien le corresponde. Lo que no se puede procesar queda apartado en una DLQ con
-      el motivo de la falla.
+      Cómo se comunican los servicios de Cacha el Precio sin llamarse directo: colas SQS, tópicos SNS con reglas
+      que reparten cada mensaje a quien le corresponde, y un stream de Kinesis para los precios. Lo que no se puede
+      procesar queda apartado en una DLQ con el motivo de la falla.
     </p>
 
     <div class="barra">
@@ -229,6 +233,15 @@ async function reprocesar(dlq) {
         <ReglasTopico v-for="t in topicosDe(f)" :key="t.nombre" :topico="t" />
       </template>
 
+      <template v-if="f.id === 'flujo2'">
+        <h3 class="sub">Probar el flujo 2</h3>
+        <p class="muted">
+          Publica un cambio inventado en el tópico, como lo haría product-service, y mira si la regla lo deja pasar.
+          Si pasa, el correo llega de verdad a tu Gmail y se abre en la bandeja de abajo.
+        </p>
+        <ProbarFlujo2 @correo="correoDePrueba = $event" />
+      </template>
+
       <template v-if="revisando && flujoDeRevisando === f.id">
         <h3 class="sub">Mensajes en <code>{{ revisando }}</code></h3>
         <p class="muted">Se leen sin borrarlos. SQS entrega una muestra de hasta 10 por lectura.</p>
@@ -253,18 +266,18 @@ async function reprocesar(dlq) {
       </template>
     </section>
 
+    <!-- ═════════ Seguir un barrido (trazabilidad, PLAN-EFT §3) ═════════ -->
+    <SeguirBarrido id="barridos" class="bloque" />
+
+    <!-- ═════════ Correos que genero el flujo 2 ═════════ -->
+    <BandejaCorreos id="correos" class="bloque" :actualizado="actualizado" :destacado="correoDePrueba" />
+
     <!-- ═════════ El plano completo ═════════ -->
     <section id="plano" class="bloque">
       <h2>El plano completo</h2>
       <p class="muted">Los flujos 1 y 2 de punta a punta. Haz clic en una cola para ir a su tabla.</p>
       <DiagramaFlujos :colas="colas" @ir="irA" />
     </section>
-
-    <!-- ═════════ Seguir un barrido (trazabilidad, PLAN-EFT §3) ═════════ -->
-    <SeguirBarrido id="barridos" class="bloque" />
-
-    <!-- ═════════ Correos que genero el flujo 2 ═════════ -->
-    <BandejaCorreos id="correos" class="bloque" :actualizado="actualizado" />
 
     <!-- ═════════ Fuera de los flujos ═════════ -->
     <section id="otros" class="bloque">
